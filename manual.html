@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictor Cripto · Manual del usuario</title>
+<meta name="author" content="Alejandro Carnevali">
+<meta name="description" content="Manual del usuario de Predictor Cripto: cuentas, panel, estrategias, noticias del día, backtest, diario, planes y solución de problemas. © 2026 Alejandro Carnevali.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+:root {
+  --tinta: #0c1729;
+  --tinta-2: #3c4c63;
+  --tenue: #5b6b82;
+  --linea: #d7e0ec;
+  --linea-suave: #e8eef6;
+  --papel: #ffffff;
+  --fondo: #f3f6fb;
+  --acento: #0e7490;
+  --acento-suave: #e6f6f9;
+  --oro: #a97c14;
+  --oro-suave: #fbf3dd;
+  --verde: #047857;
+  --rojo: #be123c;
+  --sombra: 0 10px 28px rgba(15, 35, 70, 0.08);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+p { margin: 0 0 12px; }
+a { color: var(--acento); }
+a:hover { text-decoration-thickness: 2px; }
+code, kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--linea);
+  border-radius: 5px;
+  background: #f7f9fc;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.86em;
+}
+kbd { border-bottom-width: 2px; }
+
+.portada {
+  padding: 34px 20px 30px;
+  border-bottom: 1px solid var(--linea);
+  background:
+    radial-gradient(700px 260px at 10% -20%, rgba(14, 116, 144, 0.14), transparent 70%),
+    radial-gradient(600px 220px at 95% 0%, rgba(169, 124, 20, 0.12), transparent 70%),
+    var(--papel);
+}
+.portada-interior { max-width: 1040px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+.portada img { width: 54px; height: 54px; flex: none; }
+.portada h1 { font-size: 27px; }
+.portada p { margin: 3px 0 0; color: var(--tenue); font-size: 13.5px; }
+.portada .sello {
+  margin-left: auto;
+  padding: 6px 11px;
+  border: 1px solid var(--linea);
+  border-radius: 99px;
+  background: var(--papel);
+  color: var(--tenue);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.documento {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 26px 20px 60px;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 34px;
+  align-items: start;
+}
+
+.indice {
+  position: sticky;
+  top: 18px;
+  padding: 16px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--papel);
+  box-shadow: var(--sombra);
+  font-size: 13px;
+}
+.indice h2 {
+  margin-bottom: 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+.indice ol { margin: 0; padding-left: 18px; }
+.indice li { margin-bottom: 5px; }
+.indice a { color: var(--tinta-2); text-decoration: none; }
+.indice a:hover { color: var(--acento); text-decoration: underline; }
+
+article { min-width: 0; }
+section { margin-bottom: 42px; scroll-margin-top: 16px; }
+section > h2 {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--linea);
+  font-size: 22px;
+}
+section > h2 .num {
+  display: inline-grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin-right: 9px;
+  border-radius: 8px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 13px;
+  vertical-align: 3px;
+}
+h3 { margin: 22px 0 9px; font-size: 16.5px; }
+h4 { margin: 16px 0 6px; font-size: 14.5px; }
+ul, ol { margin: 0 0 13px; padding-left: 22px; }
+li { margin-bottom: 5px; }
+li > ul, li > ol { margin-top: 5px; }
+
+.aviso {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-left: 4px solid var(--acento);
+  border-radius: 10px;
+  background: var(--acento-suave);
+  font-size: 13.5px;
+}
+.aviso.oro { border-left-color: var(--oro); background: var(--oro-suave); }
+.aviso.rojo { border-left-color: var(--rojo); background: #fdf0f3; }
+.aviso strong { display: block; margin-bottom: 2px; }
+
+table {
+  width: 100%;
+  margin: 12px 0 16px;
+  border-collapse: collapse;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 13.5px;
+}
+caption { caption-side: top; padding-bottom: 6px; text-align: left; font-size: 12px; color: var(--tenue); }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--linea-suave); text-align: left; vertical-align: top; }
+th { background: #f7f9fc; font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--tenue); }
+tr:last-child td { border-bottom: 0; }
+
+figure { margin: 16px 0 20px; }
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  box-shadow: var(--sombra);
+}
+figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
+
+.pasos { margin: 14px 0 18px; padding: 0; list-style: none; counter-reset: paso; }
+.pasos li {
+  position: relative;
+  padding: 10px 12px 10px 44px;
+  margin-bottom: 8px;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--papel);
+  counter-increment: paso;
+}
+.pasos li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 11px;
+  top: 10px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--acento);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.dos-columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 12px 0; }
+.caja { padding: 12px 14px; border: 1px solid var(--linea); border-radius: 10px; background: var(--papel); }
+.caja h4 { margin-top: 0; }
+.caja p:last-child { margin-bottom: 0; }
+
+.etiqueta {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--acento-suave);
+  color: var(--acento);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+.etiqueta.oro { background: var(--oro-suave); color: var(--oro); }
+.etiqueta.verde { background: #e7f7ef; color: var(--verde); }
+
+.pie {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 22px 20px 40px;
+  border-top: 1px solid var(--linea);
+  color: var(--tenue);
+  font-size: 12.5px;
+}
+.pie strong { color: var(--tinta); }
+.pie nav { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 14px; }
+.pie a { color: var(--acento); text-decoration: none; }
+.pie a:hover { text-decoration: underline; }
+
+@media (max-width: 860px) {
+  .documento { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .indice { position: static; }
+  .portada .sello { display: none; }
+}
+
+@media print {
+  body { background: #fff; font-size: 11.5pt; }
+  .portada { background: #fff; padding: 0 0 14px; }
+  .documento { display: block; max-width: none; padding: 0; }
+  .indice { display: none; }
+  section { margin-bottom: 26px; break-inside: avoid-page; }
+  section > h2 { break-after: avoid; }
+  figure, table, .aviso, .pasos li, .caja { break-inside: avoid; }
+  figure img { box-shadow: none; }
+  a { color: var(--tinta); text-decoration: none; }
+  .pie { border-top: 1px solid #ccc; }
+}
+</style>
+</head>
+<body>
+
+<header class="portada">
+  <div class="portada-interior">
+    <img src="logo.svg" alt="">
+    <div>
+      <h1>Predictor Cripto · Manual del usuario</h1>
+      <p>Todo lo necesario para usar el panel, entender sus reglas y resolver los problemas habituales.</p>
+    </div>
+    <span class="sello">Versión 2.1 · 2026</span>
+  </div>
+</header>
+
+<div class="documento">
+
+  <aside class="indice">
+    <h2>Contenido</h2>
+    <ol>
+      <li><a href="#que-es">Qué es y qué no hace</a></li>
+      <li><a href="#inicio">Antes de empezar</a></li>
+      <li><a href="#cuenta">Crear la cuenta y entrar</a></li>
+      <li><a href="#panel">Recorrer el panel</a></li>
+      <li><a href="#grafico">El gráfico profesional</a></li>
+      <li><a href="#estrategias">Estrategias y parámetros</a></li>
+      <li><a href="#riesgo">Riesgo y niveles</a></li>
+      <li><a href="#senales">Señales y motor</a></li>
+      <li><a href="#noticias">Noticias del día</a></li>
+      <li><a href="#backtest">Backtest</a></li>
+      <li><a href="#diario">Diario de operaciones</a></li>
+      <li><a href="#planes">Planes y suscripción</a></li>
+      <li><a href="#datos">Datos y privacidad</a></li>
+      <li><a href="#problemas">Problemas frecuentes</a></li>
+      <li><a href="#glosario">Glosario</a></li>
+      <li><a href="#limites">Límites y aviso legal</a></li>
+      <li><a href="#automatico">El bot automático</a></li>
+    </ol>
+  </aside>
+
+  <article>
+
+    <section id="que-es">
+      <h2><span class="num">1</span>Qué es Predictor Cripto y qué no hace</h2>
+      <p>Predictor Cripto es un <strong>panel de lectura de mercado</strong>. Muestra el precio de veinte pares
+      contra USDT en doce marcos, dibuja velas con indicadores técnicos y un <strong>gráfico profesional</strong>
+      con dibujos y alertas, aplica cuatro estrategias con reglas escritas y explica con números por qué llega a
+      una conclusión. También trae las <strong>tres noticias cripto principales del día</strong> y permite medir
+      cualquier estrategia con un backtest sobre mil velas.</p>
+
+      <div class="dos-columnas">
+        <div class="caja">
+          <h4>Sí hace</h4>
+          <ul>
+            <li>Leer datos públicos de mercado.</li>
+            <li>Calcular indicadores y señales.</li>
+            <li>Proponer entrada, toma y límite.</li>
+            <li>Correr backtests con comisiones.</li>
+            <li>Guardar un diario y las noticias del día.</li>
+          </ul>
+        </div>
+        <div class="caja">
+          <h4>No hace</h4>
+          <ul>
+            <li>No compra ni vende por ti.</li>
+            <li>No envía órdenes a ningún exchange.</li>
+            <li>No pide claves de API ni se conecta a tu cuenta.</li>
+            <li>No predice el futuro ni garantiza resultados.</li>
+            <li>No es asesoría financiera.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="aviso">
+        <strong>Un cambio importante de esta versión</strong>
+        Se retiró por completo el área de <em>API de Binance</em> que permitía consultar saldos. El panel ya no
+        pide claves, ni secretos, ni permisos de cuenta: solo usa datos públicos de mercado. Si en alguna
+        versión anterior conectaste una clave, bórrala desde el sitio de Binance y no la reutilices.
+      </div>
+
+      <p>La idea es simple: <strong>tú decides, el panel muestra</strong>. Cada señal nace de una regla que
+      puedes leer, ajustar y volver a probar.</p>
+    </section>
+
+    <section id="inicio">
+      <h2><span class="num">2</span>Antes de empezar</h2>
+
+      <h3>Requisitos</h3>
+      <table>
+        <caption>Lo que necesitas para trabajar con comodidad</caption>
+        <thead><tr><th>Elemento</th><th>Recomendación</th></tr></thead>
+        <tbody>
+          <tr><td>Navegador</td><td>Chrome, Edge o Firefox actualizados. En Safari funciona, pero el guardado local se comporta distinto al cerrar pestañas.</td></tr>
+          <tr><td>Conexión</td><td>Necesaria para velas, precios, miedo/codicia y noticias. Sin red, el panel ofrece el modo demostración.</td></tr>
+          <tr><td>Pantalla</td><td>A partir de 1024 px de ancho se ven las tres columnas. En móvil el panel se apila y sigue operativo.</td></tr>
+          <tr><td>Instalación</td><td>Ninguna. Son archivos estáticos: no hay servidor ni dependencias.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Cómo abrirlo</h3>
+      <p>Dentro de la carpeta del producto, haz doble clic en <code>abrir-predictor.cmd</code>. Se abre la
+      <strong>landing</strong> (<code>index.html</code>) en tu navegador predeterminado. Desde ahí pasas al
+      acceso y al panel. También puedes abrir los archivos directamente:</p>
+      <ul>
+        <li><code>index.html</code>: la página comercial, con precios y preguntas.</li>
+        <li><code>acceso.html</code>: registro, ingreso y recuperación de clave.</li>
+        <li><code>predictor.html</code>: el panel de trabajo, que exige sesión.</li>
+        <li><code>manual.html</code>: este manual.</li>
+      </ul>
+
+      <div class="aviso oro">
+        <strong>No muevas los archivos por separado</strong>
+        Las páginas se enlazan entre sí y comparten el logo (<code>logo.svg</code>) y las capturas. Si necesitas
+        llevar el producto a otro equipo, copia la <strong>carpeta completa</strong>.
+      </div>
+    </section>
+
+    <section id="cuenta">
+      <h2><span class="num">3</span>Crear la cuenta y entrar</h2>
+
+      <figure>
+        <img src="capturas/acceso.png" alt="Pantalla de acceso de Predictor Cripto con las pestañas de ingreso, registro y recuperación">
+        <figcaption>El acceso tiene tres pestañas: ingresar, crear cuenta y recuperar la clave.</figcaption>
+      </figure>
+
+      <h3>Crear la cuenta (14 días de prueba)</h3>
+      <ol class="pasos">
+        <li>Abre <code>acceso.html</code> y elige la pestaña <strong>Crear cuenta</strong>, o pulsa «Empezar 14 días gratis» en la landing.</li>
+        <li>Escribe tu <strong>nombre</strong>, un <strong>correo</strong> válido y una <strong>clave</strong> de al menos 8 caracteres.</li>
+        <li>Elige una <strong>pregunta secreta</strong> y su respuesta. Es el único camino para recuperar la clave.</li>
+        <li>Confirma. La cuenta arranca con el plan <strong>Prueba</strong> durante 14 días y entra directo al panel.</li>
+      </ol>
+
+      <h3>Entrar y salir</h3>
+      <p>Con la cuenta creada, usa la pestaña <strong>Ingresar</strong> con correo y clave. La sesión dura
+      <strong>12 horas</strong> y se guarda aparte del equipo: al cerrar sesión se invalida y el panel vuelve al acceso.
+      El botón <strong>Salir</strong> está en la ficha de cuenta, arriba a la derecha del panel.</p>
+
+      <h3>Recuperar la clave</h3>
+      <ol class="pasos">
+        <li>Abre la pestaña <strong>Recuperar</strong> e indica tu correo.</li>
+        <li>El sistema muestra tu pregunta secreta.</li>
+        <li>Escribe la respuesta y la nueva clave. La respuesta distingue mayúsculas y acentos.</li>
+      </ol>
+
+      <div class="aviso">
+        <strong>La cuenta vive en este navegador</strong>
+        No hay servidor ni sincronización: la cuenta y sus datos se guardan en el almacenamiento local del
+        navegador. Si borras los datos del sitio o cambias de equipo, la cuenta no viaja. Anota tu pregunta
+        secreta en un lugar seguro.
+      </div>
+    </section>
+
+    <section id="panel">
+      <h2><span class="num">4</span>Recorrer el panel</h2>
+
+      <figure>
+        <img src="capturas/panel.png" alt="Panel de Predictor Cripto con la cinta de pares, el gráfico de velas, las señales y la predicción">
+        <figcaption>Vista general del panel con datos reales: cinta de pares arriba, gráfico al centro y señales a la derecha.</figcaption>
+      </figure>
+
+      <h3>Las zonas del panel</h3>
+      <table>
+        <thead><tr><th>Zona</th><th>Qué encuentras</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Cabecera</strong></td><td>Logo, medidor de RSI, índice de miedo y codicia, marcos temporales, botón de refrescar, cambio de tema y ficha de cuenta.</td></tr>
+          <tr><td><strong>Cinta de pares</strong></td><td>Veinte pares contra USDT con precio y variación de 24 horas, más los que añadas. La barra superior busca, añade pares y filtra por favoritos. Se actualiza por WebSocket; un clic cambia el gráfico.</td></tr>
+          <tr><td><strong>Estrategia</strong></td><td>Las cuatro estrategias, sus parámetros y la gestión de riesgo.</td></tr>
+          <tr><td><strong>Gráfico</strong></td><td>Velas, barras, línea, área o Heikin Ashi; bandas, medias, VWAP y osciladores; dibujos, medición, cruz, zoom y paneo. La rueda acerca, arrastrar desplaza y el doble clic recentra.</td></tr>
+          <tr><td><strong>Botsito</strong></td><td>El asistente, arriba a la derecha: indicación de compra, venta o esperar con su fuerza, niveles de entrada, stop y objetivo, razones y cautelas.</td></tr>
+          <tr><td><strong>Oportunidades</strong></td><td>Top 10 de Botsito, renovado cada 5 minutos: señal, fuerza, precio, variación 24 h, tendencia y marco. El botón «Escanear ahora» lo repite.</td></tr>
+          <tr><td><strong>Radar</strong></td><td>Los veinte pares con su variación de 24 h; un clic los abre en el gráfico.</td></tr>
+          <tr><td><strong>Calculadora</strong></td><td>Tamaño de la operación según capital, riesgo y distancia del stop.</td></tr>
+          <tr><td><strong>Señales</strong></td><td>Las últimas tres señales con su motivo, su precio y sus niveles. El botón muestra el historial completo.</td></tr>
+          <tr><td><strong>Alertas</strong></td><td>Vigilancia de precio o RSI con cruce al alza o a la baja, aviso dentro del panel y lista de alertas disparadas.</td></tr>
+          <tr><td><strong>Predicción</strong></td><td>Sesgo, confianza, texto explicativo, TP/SL, soporte y resistencia. Permite enviar a Telegram o guardar en el diario.</td></tr>
+          <tr><td><strong>Motor de análisis</strong></td><td>Fichas de tendencia, RSI, bandas, volumen, volatilidad y sentimiento, con la lista de motivos.</td></tr>
+          <tr><td><strong>Noticias del día</strong></td><td>Las tres noticias cripto principales de hoy, con hora, autor y enlace.</td></tr>
+          <tr><td><strong>Backtest</strong></td><td>Comparación de las cuatro estrategias sobre mil velas, con tabla y curva de capital.</td></tr>
+          <tr><td><strong>Educación</strong></td><td>Cuatro pestañas de estudio: 16 patrones de velas, 11 patrones gráficos, control de riesgo y las cuatro estrategias. Contenido de solo lectura, sin descargas.</td></tr>
+          <tr><td><strong>Diario</strong></td><td>Las lecturas que hayas guardado, con su fecha, confianza y niveles.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Cambiar de par y de marco</h3>
+      <ol class="pasos">
+        <li>Pulsa cualquier par de la cinta para cargarlo en el gráfico, o búscalo en la barra superior.</li>
+        <li>Elige el marco temporal en la cabecera: <code>1m</code>, <code>5m</code>, <code>15m</code>, <code>30m</code>, <code>1h</code>, <code>2h</code>, <code>4h</code>, <code>6h</code>, <code>12h</code>, <code>1d</code>, <code>1w</code> o <code>1M</code>.</li>
+        <li>Usa el botón circular de refrescar para volver a pedir las velas en el momento.</li>
+      </ol>
+      <p>Los indicadores y las señales trabajan siempre con <strong>velas cerradas</strong>. La vela en curso se
+      descarta a propósito para que un precio moviéndose no altere el cálculo. El gráfico, en cambio, muestra el
+      último precio en vivo con su etiqueta.</p>
+
+      <h3>Tema claro y oscuro</h3>
+      <p>El botón de sol y luna alterna el tema. La preferencia se guarda junto con el par, el marco y los
+      parámetros, así que al volver encontrarás el panel como lo dejaste.</p>
+
+      <h3>Botsito, el asistente</h3>
+      <p>En la columna derecha, encima de las señales, está <strong>Botsito</strong>: lee el par y el marco
+      que tengas abiertos, confirma con las tendencias de una hora y cuatro horas, y te da su lectura.</p>
+      <ul>
+        <li><strong>Indicación</strong>: comprar, vender o esperar, con su fuerza de 0 a 100. Por debajo de 25, esperar.</li>
+        <li><strong>Niveles</strong>: entrada, stop y objetivo, calculados con la volatilidad y con tu TP/SL.</li>
+        <li><strong>Razones</strong>: lo que juega a favor, lo que frena y las cautelas.</li>
+        <li><strong>Chat en vivo</strong>: escríbele y te responde con datos del mercado en ese momento.</li>
+      </ul>
+      <p><strong>Pregúntale lo que quieras.</strong> Por ejemplo:</p>
+      <ul>
+        <li>«¿Cuánto vale BTC?» o «precio de ETH».</li>
+        <li>«¿Cómo está el mercado?» o «¿qué sube más?».</li>
+        <li>«¿Compro SOL en 15m?», «analiza BTC en 1h» o «tendencia de ETH».</li>
+        <li>«RSI de SOL», «¿miedo y codicia?», «¿noticias?».</li>
+        <li>«¿Qué es el RSI?», «¿qué es un stop?» o «¿cuánto arriesgo?».</li>
+        <li>«Compara BTC y ETH».</li>
+      </ul>
+      <p>Las preguntas se responden en tu navegador con datos públicos de Binance: no se envían a ningún
+      servidor nuestro. Botsito no ejecuta órdenes ni es asesoría financiera, y nunca promete que un precio
+      va a subir o bajar. Para el detalle completo, con los tres marcos, el tamaño sugerido y la opción de
+      una voz externa, abre el <a href="automatico.html">panel del bot automático</a>.</p>
+
+      <h3>Botsito escanea el mercado cada 5 minutos</h3>
+      <p>Botsito recorre los veinte pares del panel (y los que añadas) y publica sus <strong>10 mejores
+      posibilidades</strong> en la tarjeta «Top 10 oportunidades». Cada fila trae la señal (comprar, vender o
+      esperar), la fuerza, el precio, la variación de 24 horas, la tendencia y el marco. La tarjeta muestra
+      cuándo fue el último escaneo y cuánto falta para el siguiente; el botón «Escanear ahora» lo repite cuando
+      quieras. Se actualiza solo cada cinco minutos mientras el panel está abierto.</p>
+      <p>Además, el <strong>Radar del mercado</strong> pinta los veinte pares con su variación de 24 h y un clic
+      los abre en el gráfico, y la <strong>Calculadora de posición</strong> convierte tu capital y el riesgo que
+      aceptas en el tamaño máximo de la operación.</p>
+
+      <h3>Educación</h3>
+      <figure>
+        <img src="capturas/educacion.png" alt="Sección Educación del panel con las cuatro pestañas y los patrones de velas">
+        <figcaption>La tarjeta Educación reúne los patrones de velas, los patrones gráficos, el control de riesgo y las estrategias.</figcaption>
+      </figure>
+      <p>Debajo del backtest y antes del diario está la tarjeta <strong>Educación</strong>. El botón «Educación» de la
+      barra superior te lleva a ella. Tiene cuatro pestañas:</p>
+      <ul>
+        <li><strong>Patrones de velas</strong>: 16 fichas (alcistas, bajistas y de continuación) con diagrama, cómo se identifica, lectura y confirmación.</li>
+        <li><strong>Patrones gráficos</strong>: 11 figuras (hombro-cabeza-hombro, dobles techos y fondos, taza con asa, redondeados, triángulos y cuñas) con cómo se forman, entrada, stop y objetivo.</li>
+        <li><strong>Control de riesgo</strong>: disciplina y plan, uso del capital, stop loss, relación beneficio/riesgo, ejemplo OCO y tabla de escenarios; incluye cómo aplicarlo en el panel.</li>
+        <li><strong>Estrategias</strong>: las cuatro estrategias del panel relacionadas con el documento base, con idea, cómo las implementa el panel y parámetros.</li>
+      </ul>
+      <p>Las fichas se abren al pulsar «Ver ficha» y recuerdan su estado mientras navegas por el panel. El contenido es de
+      <strong>solo lectura</strong>: no tiene botones de descarga ni enlaces, no se puede copiar ni imprimir desde el panel y
+      se oculta al imprimir. Para estudiar con calma, puedes usar el tema claro.</p>
+    </section>
+
+    <section id="grafico">
+      <h2><span class="num">5</span>El gráfico profesional</h2>
+      <p>El gráfico dejó de ser una imagen fija. Ahora tiene una <strong>barra de herramientas</strong> propia,
+      cinco formas de dibujar el precio, indicadores superpuestos, osciladores, herramientas de dibujo,
+      alertas y búsqueda de pares. Todo se calcula en tu navegador con los datos públicos de Binance.</p>
+
+      <figure>
+        <img src="capturas/grafico-profesional.png" alt="Gráfico de BTC/USDT en Heikin Ashi con medias, RSI, una línea de tendencia dibujada a mano y el panel de alertas">
+        <figcaption>El gráfico con Heikin Ashi, EMA 50 y EMA 200, RSI, una línea de tendencia y una alerta disparada.</figcaption>
+      </figure>
+
+      <h3>La barra del gráfico</h3>
+      <table>
+        <thead><tr><th>Grupo</th><th>Qué encuentras</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Herramientas</strong></td><td>Cursor, línea horizontal, línea de tendencia, rectángulo, retroceso de Fibonacci, medir y borrar.</td></tr>
+          <tr><td><strong>Tipo</strong></td><td>Velas japonesas, barras OHLC, línea, área y Heikin Ashi.</td></tr>
+          <tr><td><strong>Oscilador</strong></td><td>Volumen, RSI (14), MACD (12, 26, 9), estocástico (14, 3, 3) y ATR (14), en su propio panel bajo el precio.</td></tr>
+          <tr><td><strong>Indicadores</strong></td><td>SMA 20, EMA 50, EMA 200, bandas de Bollinger (20, 2) y VWAP. Se encienden y apagan con un clic.</td></tr>
+          <tr><td><strong>Plantilla</strong></td><td>Tendencia, Reversión, Limpio y Momento: encienden a la vez el tipo, el oscilador y los indicadores de cada estilo.</td></tr>
+          <tr><td><strong>Acciones</strong></td><td>Escala logarítmica, recentrar la vista, pantalla completa, descargar una captura PNG y borrar el dibujo seleccionado.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Leer el gráfico</h3>
+      <ul>
+        <li>La <strong>leyenda</strong> de arriba a la izquierda muestra el par, el marco, la apertura, el máximo, el mínimo, el cierre, la variación y el volumen de la vela bajo el cursor.</li>
+        <li>Las <strong>etiquetas de los ejes</strong> acompañan a la cruz: el precio a la derecha y la hora abajo.</li>
+        <li>El <strong>globo OHLC</strong> aparece al pasar el ratón y se oculta al salir del lienzo.</li>
+        <li>El <strong>último precio</strong> se marca con una etiqueta de color sobre el eje derecho; la línea de soporte, la de resistencia y los niveles de la última señal (TP y SL) se dibujan con trazos suaves.</li>
+      </ul>
+
+      <h3>Zoom, desplazamiento y medición</h3>
+      <table>
+        <thead><tr><th>Acción</th><th>Cómo</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Zoom</strong></td><td>Rueda del ratón sobre el gráfico. El punto bajo el cursor se conserva.</td></tr>
+          <tr><td><strong>Desplazar</strong></td><td>Arrastra el lienzo con el cursor. El desplazamiento se guarda con el resto de la configuración.</td></tr>
+          <tr><td><strong>Recentrar</strong></td><td>Doble clic en el gráfico, el botón circular de la barra o la tecla <code>0</code>.</td></tr>
+          <tr><td><strong>Medir</strong></td><td>Elige la regla (<code>M</code>) y arrastra entre dos puntos: muestra el cambio porcentual, las velas y el tiempo transcurrido.</td></tr>
+          <tr><td><strong>Pantalla completa</strong></td><td>El botón de las esquinas agranda el gráfico; <code>Esc</code> vuelve a la página.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Dibujar sobre el precio</h3>
+      <ol class="pasos">
+        <li>Elige una herramienta en la barra o pulsa su tecla: <code>H</code> horizontal, <code>T</code> tendencia, <code>R</code> rectángulo o <code>F</code> Fibonacci.</li>
+        <li>La línea horizontal se crea con un clic. Las demás se crean con dos clics: el primero marca el inicio y el segundo el final.</li>
+        <li>Con el cursor puedes seleccionar un dibujo y borrarlo con <strong>Supr</strong>, con la papelera de la barra o con la herramienta de borrar (<code>E</code>). El botón del borrador de la barra elimina <strong>todos</strong> los dibujos del par.</li>
+        <li>El retroceso de Fibonacci traza los niveles 0 %, 23,6 %, 38,2 %, 50 %, 61,8 %, 78,6 % y 100 % entre los dos puntos.</li>
+      </ol>
+      <div class="aviso">
+        <strong>Los dibujos viven en tu navegador</strong>
+        Se guardan por par y se recuperan al volver. No son órdenes, no se envían a ningún exchange y no
+        cambian el mercado: son marcas de análisis.
+      </div>
+
+      <h3>Alertas</h3>
+      <p>La tarjeta <strong>Alertas</strong> vigila un precio o el RSI del par activo. Una alerta de precio se revisa
+      con cada actualización de la cinta en vivo; una de RSI, con cada vela cerrada. Solo se dispara cuando el
+      valor <strong>cruza</strong> el nivel en la dirección elegida, no cada vez que está por encima o por debajo.</p>
+      <table>
+        <thead><tr><th>Campo</th><th>Qué significa</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Tipo</strong></td><td>Precio del par o RSI de 14 velas.</td></tr>
+          <tr><td><strong>Condición</strong></td><td>Cruza arriba o cruza abajo del valor indicado.</td></tr>
+          <tr><td><strong>Valor</strong></td><td>El precio o el nivel de RSI (0 a 100). Si lo dejas vacío, se propone el precio actual o 70.</td></tr>
+          <tr><td><strong>Nota</strong></td><td>Un texto corto para recordar por qué creaste la alerta.</td></tr>
+        </tbody>
+      </table>
+      <p>Cuando una alerta se dispara, el panel muestra un aviso y la tarjeta la marca como <strong>Disparada</strong>
+      con la hora y el valor observado. Las alertas se guardan con el estado del navegador y se pueden eliminar
+      una por una. <strong>No envían notificaciones fuera del navegador</strong>: no hay correo, SMS ni Telegram
+      automático.</p>
+
+      <h3>Buscar pares y favoritos</h3>
+      <p>La barra sobre la cinta permite buscar por nombre o añadir un par que no esté en la lista. El lector
+      acepta <code>SOL/USDT</code>, <code>SOLUSDT</code> y también el prefijo de un enlace público como
+      <code>KUCOIN:SOLUSDT</code>: en los tres casos carga <strong>SOL/USDT</strong>. La cotización debe ser una
+      de las que sirve Binance (USDT, USDC, FDUSD, BTC, ETH, BNB, EUR, TRY o BRL).</p>
+      <div class="aviso oro">
+        <strong>El símbolo no cambia la fuente</strong>
+        Aunque el enlace de referencia sea de KuCoin, este producto lee <strong>datos públicos de Binance</strong>.
+        No consulta KuCoin ni ninguna cuenta privada, y no se presenta como afiliado de TradingView ni de KuCoin.
+      </div>
+      <p>La estrella de cada par lo guarda en <strong>Favoritos</strong>; el botón <strong>Favoritos</strong> filtra la
+      cinta y el botón <strong>Todos</strong> la devuelve completa. Los pares añadidos y los favoritos se
+      conservan al recargar.</p>
+
+      <h3>Atajos de teclado</h3>
+      <table>
+        <thead><tr><th>Tecla</th><th>Acción</th></tr></thead>
+        <tbody>
+          <tr><td><code>V</code></td><td>Volver al cursor y al desplazamiento.</td></tr>
+          <tr><td><code>H</code> · <code>T</code> · <code>R</code> · <code>F</code></td><td>Línea horizontal, tendencia, rectángulo y Fibonacci.</td></tr>
+          <tr><td><code>M</code> · <code>E</code></td><td>Medir y borrar dibujos.</td></tr>
+          <tr><td><code>Esc</code></td><td>Cancelar el dibujo en curso, la medición o la selección.</td></tr>
+          <tr><td><code>Supr</code></td><td>Borrar el dibujo seleccionado.</td></tr>
+          <tr><td><code>L</code></td><td>Alternar la escala logarítmica.</td></tr>
+          <tr><td><code>+</code> · <code>-</code> · <code>0</code></td><td>Acercar, alejar y recentrar.</td></tr>
+          <tr><td><code>←</code> · <code>→</code></td><td>Desplazar la ventana cinco velas.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="aviso oro">
+        <strong>Herramientas propias, sin afiliación con TradingView</strong>
+        Las funciones se inspiraron en las que ofrece un gráfico de análisis técnico profesional, incluido el
+        enlace público de referencia con el par <code>KUCOIN:SOLUSDT</code>. La implementación, el dibujo, los
+        textos y el diseño son propios: no se copió código, interfaz ni marca de TradingView, y no existe
+        afiliación con esa empresa. El enlace solo se usó para identificar funciones y el par de ejemplo.
+      </div>
+    </section>
+
+    <section id="estrategias">
+      <h2><span class="num">6</span>Estrategias y parámetros</h2>
+
+      <table>
+        <thead><tr><th>Estrategia</th><th>Regla</th><th>Cuándo suele disparar</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Bandas de Bollinger + RSI</strong></td><td>Precio tocando una banda extrema y RSI en zona de agotamiento.</td><td>Rebotes dentro del rango.</td></tr>
+          <tr><td><strong>Cruce de EMA</strong></td><td>La media rápida cruza a la lenta.</td><td>Tendencias que arrancan.</td></tr>
+          <tr><td><strong>Momentum (3 velas)</strong></td><td>Tres velas consecutivas en la misma dirección con volumen.</td><td>Impulsos cortos.</td></tr>
+          <tr><td><strong>BB + RSI doble filtro</strong></td><td>Banda extrema y RSI muy exigente, con longitudes propias.</td><td>Reversiones de alta convicción.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Ajustar una estrategia</h3>
+      <ol class="pasos">
+        <li>Selecciona la estrategia en la tarjeta de la izquierda.</li>
+        <li>Mueve sus controles: longitudes de bandas, RSI, medias o número de velas.</li>
+        <li>El gráfico, las señales, la predicción y el motor se recalculan al instante.</li>
+        <li>Si quieres conservar un ajuste, guárdalo en el diario o anota los valores: se conservan en el navegador.</li>
+      </ol>
+
+      <div class="aviso">
+        <strong>Menos señales no es peor</strong>
+        Subir el RSI de sobreventa o exigir más velas consecutivas reduce el número de señales y suele mejorar
+        su calidad. Prueba cada cambio en el backtest antes de confiar en él.
+      </div>
+    </section>
+
+    <section id="riesgo">
+      <h2><span class="num">7</span>Riesgo y niveles</h2>
+      <p>La gestión de riesgo ocupa dos controles de la tarjeta de estrategia y una casilla:</p>
+      <table>
+        <thead><tr><th>Control</th><th>Qué hace</th><th>Consejo</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Toma de ganancias (TP)</strong></td><td>Porcentaje sobre el precio de entrada para cerrar con ganancia.</td><td>Entre 1 % y 3 % para marcos cortos.</td></tr>
+          <tr><td><strong>Límite de pérdida (SL)</strong></td><td>Porcentaje sobre la entrada para cerrar la pérdida.</td><td>Menor o igual al TP si buscas buena relación.</td></tr>
+          <tr><td><strong>Permitir cortos</strong></td><td>Activa las reglas espejo para operar también a la baja.</td><td>Úsalo solo si entiendes el corto.</td></tr>
+        </tbody>
+      </table>
+      <p>El panel calcula los niveles con el precio actual o el de la última vela cerrada, y muestra la
+      <strong>distancia porcentual</strong> de cada nivel frente al precio. Una relación riesgo/beneficio sana
+      empieza por 1:2 (arriesgas 1 para buscar 2).</p>
+    </section>
+
+    <section id="senales">
+      <h2><span class="num">8</span>Señales y motor de análisis</h2>
+
+      <h3>Las señales</h3>
+      <p>Cada tarjeta muestra la acción (<strong>compra</strong> o <strong>venta</strong>), la hora, el precio del
+      disparo, el motivo escrito y los dos niveles. Por defecto se ven las tres últimas; el botón inferior
+      despliega el historial completo del periodo cargado. Si la estrategia no disparó ninguna regla, verás un
+      aviso en lugar de una señal inventada.</p>
+
+      <h3>El motor explicable</h3>
+      <p>El motor suma ocho factores y devuelve una dirección —alza, baja o lateral— con una confianza entre
+      50 % y 95 %. No usa azar: con los mismos datos da siempre la misma lectura. Cada factor aparece con su
+      valor y una frase que explica cómo influye:</p>
+      <ul>
+        <li><strong>Tendencia de 1 hora y de 4 horas</strong>, con su fuerza.</li>
+        <li><strong>RSI</strong>, zona de sobrecompra, sobreventa o neutra.</li>
+        <li><strong>Bandas</strong>, posición del precio dentro de ellas.</li>
+        <li><strong>Volumen</strong> frente a su media de 20 velas.</li>
+        <li><strong>Volatilidad</strong> (ATR) como porcentaje del precio.</li>
+        <li><strong>Miedo y codicia</strong>, índice público de sentimiento.</li>
+      </ul>
+      <p>La confianza alta indica que los factores coinciden, no que el mercado vaya a obedecer. Y el botón
+      <strong>Volver a analizar</strong> refresca el contexto sin esperar al siguiente ciclo automático.</p>
+    </section>
+
+    <section id="noticias">
+      <h2><span class="num">9</span>Noticias cripto del día</h2>
+      <p>El panel incluye un bloque nuevo con las <strong>tres noticias cripto principales del día</strong>. Se
+      alimenta del feed público de <strong>CriptoNoticias</strong> y, si ese feed no responde, intenta el de
+      <strong>Cointelegraph</strong>. No pide claves, no registra usuarios y no abre nada por su cuenta.</p>
+
+      <figure>
+        <img src="capturas/noticias.png" alt="Bloque de noticias cripto del día con las tres noticias principales, su fuente, hora y autor">
+        <figcaption>Las tres noticias del día, numeradas, con fuente, hora y autor; el sello inferior indica cuántas son de hoy.</figcaption>
+      </figure>
+
+      <h3>Qué muestra cada noticia</h3>
+      <table>
+        <thead><tr><th>Campo</th><th>Origen</th></tr></thead>
+        <tbody>
+          <tr><td>Número <span class="etiqueta">01</span> <span class="etiqueta">02</span> <span class="etiqueta">03</span></td><td>Orden de importancia: primero las publicadas hoy, de la más nueva a la más vieja.</td></tr>
+          <tr><td>Titular</td><td>El enlace abre la nota completa en una pestaña nueva del sitio de origen.</td></tr>
+          <tr><td>Resumen</td><td>Las primeras frases del feed, sin etiquetas HTML.</td></tr>
+          <tr><td>Fuente, hora y autor</td><td>El medio, el tiempo transcurrido desde la publicación y la firma del periodista.</td></tr>
+          <tr><td>Sello inferior</td><td>Cuántas son de hoy y cuándo se actualizó el bloque.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Cómo actualizarlo</h3>
+      <ol class="pasos">
+        <li>Pulsa <strong>Actualizar</strong> para volver a leer el feed en ese momento.</li>
+        <li>El bloque se refresca solo al abrir el panel.</li>
+        <li>El enlace <strong>CriptoNoticias</strong> abre el sitio completo en otra pestaña.</li>
+      </ol>
+
+      <div class="aviso oro">
+        <strong>Sin internet o con el feed caído</strong>
+        El panel guarda los últimos titulares leídos. Si no puede actualizarlos, los muestra con la etiqueta
+        «Sin conexión» y la fecha del último guardado, en lugar de inventar noticias. Si nunca hubo una lectura
+        correcta, verás el mensaje de error y el botón <strong>Reintentar</strong>.
+      </div>
+
+      <div class="aviso">
+        <strong>Las noticias no mueven tus señales</strong>
+        Los titulares son contexto informativo. Las señales se calculan solo con precio, volumen, tendencia y
+        sentimiento; ninguna noticia entra en la fórmula.
+      </div>
+    </section>
+
+    <section id="backtest">
+      <h2><span class="num">10</span>Backtest</h2>
+      <p>El backtest mide las cuatro estrategias sobre <strong>1000 velas cerradas</strong> del par y marco
+      elegidos, con las mismas reglas que ves en pantalla.</p>
+
+      <figure>
+        <img src="capturas/backtest.png" alt="Tabla comparativa del backtest con las cuatro estrategias y la curva de capital">
+        <figcaption>La tabla compara las cuatro estrategias y resalta la de mayor retorno; debajo se dibuja la curva de capital.</figcaption>
+      </figure>
+
+      <h3>Cómo se ejecuta una operación</h3>
+      <ol class="pasos">
+        <li>La señal se ejecuta en la <strong>apertura de la vela siguiente</strong>, nunca en el cierre que la generó.</li>
+        <li>Se aplican <strong>0,1 % de comisión</strong> y <strong>0,02 % de deslizamiento</strong> por lado.</li>
+        <li>La posición cierra por <strong>objetivo</strong>, <strong>stop</strong>, <strong>señal contraria</strong> o por tiempo (40 velas).</li>
+        <li>Si en la misma vela se tocan stop y objetivo, se asume el stop: el resultado se calcula a la baja.</li>
+      </ol>
+
+      <h3>Qué significan las métricas</h3>
+      <table>
+        <thead><tr><th>Métrica</th><th>Lectura</th></tr></thead>
+        <tbody>
+          <tr><td>Operaciones</td><td>Cuántas veces la estrategia entró en el periodo.</td></tr>
+          <tr><td>Acierto</td><td>Porcentaje de operaciones ganadoras.</td></tr>
+          <tr><td>Factor de beneficio</td><td>Ganancia total dividida entre pérdida total. Por encima de 1 es positivo.</td></tr>
+          <tr><td>Expectativa</td><td>Resultado medio por operación.</td></tr>
+          <tr><td>Caída máxima</td><td>La peor racha desde un máximo de capital.</td></tr>
+          <tr><td>Retorno</td><td>Resultado acumulado del periodo.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="aviso rojo">
+        <strong>El pasado no garantiza el futuro</strong>
+        Un backtest describe lo que ocurrió con esas reglas en esas velas. Cambiar de marco, de par o de
+        comisiones cambia el resultado. Úsalo para comparar ideas, no para prometer ganancias.
+      </div>
+    </section>
+
+    <section id="diario">
+      <h2><span class="num">11</span>Diario de operaciones</h2>
+      <p>Cuando una lectura te interese, pulsa <strong>Guardar en el diario</strong> en la tarjeta de predicción.
+      Se guarda el par, el marco, la fecha, la confianza, el precio de entrada y los niveles de toma y pérdida.</p>
+      <ul>
+        <li>El diario se conserva en el navegador y sobrevive a la recarga.</li>
+        <li>Se admiten hasta <strong>200 entradas</strong>; las más nuevas quedan arriba.</li>
+        <li>Cada fila tiene su botón de papelera para eliminarla.</li>
+        <li>El botón <strong>Enviar a Telegram</strong> abre el texto de la lectura listo para compartir.</li>
+      </ul>
+      <div class="aviso">
+        <strong>El diario es tu registro, no una orden</strong>
+        Guardar una lectura no abre ninguna posición. Sirve para revisar después qué decidiste y con qué
+        información.
+      </div>
+    </section>
+
+    <section id="planes">
+      <h2><span class="num">12</span>Planes y suscripción</h2>
+      <table>
+        <thead><tr><th>Plan</th><th>Duración</th><th>Precio</th><th>Para quién</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Prueba</strong></td><td>14 días</td><td>US$ 0</td><td>Conocer el panel completo.</td></tr>
+          <tr><td><strong>Básico</strong></td><td>30 días</td><td>US$ 19</td><td>Quien opera todos los días.</td></tr>
+          <tr><td><strong>Pro</strong></td><td>30 días</td><td>US$ 49</td><td>Quien sigue varios mercados a la vez.</td></tr>
+        </tbody>
+      </table>
+
+      <figure>
+        <img src="capturas/muro.png" alt="Muro de planes que aparece cuando vence la suscripción">
+        <figcaption>Al vencer, el panel se bloquea con el muro de planes; los datos no se tocan.</figcaption>
+      </figure>
+
+      <p>Al terminar la prueba, el panel queda cubierto por el muro de planes hasta que actives uno. La
+      activación de esta versión es <strong>de demostración</strong>: no hay pasarela de pago conectada, no se
+      cobra nada y la pantalla lo avisa. Cuando se conecte una pasarela, esa misma pantalla servirá para cobrar.</p>
+      <p>Los días que queden de un plan se suman al activar el siguiente. La cuenta y el diario nunca se borran
+      por un vencimiento.</p>
+    </section>
+
+    <section id="datos">
+      <h2><span class="num">13</span>Datos, privacidad y almacenamiento</h2>
+
+      <h3>De dónde salen los datos</h3>
+      <table>
+        <thead><tr><th>Dato</th><th>Fuente</th><th>Uso</th></tr></thead>
+        <tbody>
+          <tr><td>Velas y precios</td><td>API pública de Binance (REST y WebSocket)</td><td>Gráfico, indicadores, señales y backtest.</td></tr>
+          <tr><td>Miedo y codicia</td><td>alternative.me</td><td>Un factor del motor y el medidor de la cabecera.</td></tr>
+          <tr><td>Noticias</td><td>Feed público de CriptoNoticias, con Cointelegraph de respaldo</td><td>Las tres noticias del día.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Qué se guarda en el navegador</h3>
+      <ul>
+        <li><strong>Cuentas</strong>: correo, nombre, hash de la clave (PBKDF2-SHA256, 120 000 iteraciones y sal) y pregunta secreta. <em>Nunca</em> la clave en claro.</li>
+        <li><strong>Sesión</strong>: durante 12 horas, en el almacenamiento de la sesión.</li>
+        <li><strong>Preferencias</strong>: par, marco, estrategia, parámetros, tema y diario.</li>
+        <li><strong>Noticias</strong>: los últimos titulares leídos, para mostrarlos si falla la red.</li>
+      </ul>
+      <p>No hay servidor, no hay cuentas en la nube y no se envía nada a terceros más allá de las consultas
+      públicas de datos. Si compartes el equipo, usa una cuenta de usuario del sistema operativo o borra los
+      datos del sitio al terminar.</p>
+
+      <div class="aviso rojo">
+        <strong>Borra los datos del sitio con cuidado</strong>
+        Al borrar los datos del navegador se pierden la cuenta, el diario y las preferencias. No hay copia de
+        seguridad en la nube.
+      </div>
+    </section>
+
+    <section id="problemas">
+      <h2><span class="num">14</span>Problemas frecuentes</h2>
+      <table>
+        <thead><tr><th>Síntoma</th><th>Causa habitual</th><th>Solución</th></tr></thead>
+        <tbody>
+          <tr><td>«No se pudo traer las velas»</td><td>Sin internet, red restringida o Binance bloqueado en tu región.</td><td>Pulsa el botón de demostración del aviso y revisa la conexión.</td></tr>
+          <tr><td>La cinta no cambia</td><td>El WebSocket se cerró.</td><td>Recarga la página; el panel vuelve a suscribirse.</td></tr>
+          <tr><td>No aparecen noticias</td><td>El feed o el puente no responden.</td><td>Pulsa <strong>Actualizar</strong> o <strong>Reintentar</strong>. Si ya había titulares, se muestran guardados.</td></tr>
+          <tr><td>El titular abre una página caída</td><td>El medio movió la nota.</td><td>Entra al sitio desde el enlace «CriptoNoticias» y búscala por título.</td></tr>
+          <tr><td>No recuerdo la clave</td><td>—</td><td>Usa la pestaña <strong>Recuperar</strong> con tu pregunta secreta.</td></tr>
+          <tr><td>El panel vuelve al acceso</td><td>La sesión de 12 horas caducó.</td><td>Ingresa de nuevo; los datos siguen en el navegador.</td></tr>
+          <tr><td>El muro no me deja pasar</td><td>La suscripción venció.</td><td>Activa un plan desde el muro (activación de demostración).</td></tr>
+          <tr><td>Perdí mi cuenta al cambiar de equipo</td><td>La cuenta es local.</td><td>Crea una cuenta nueva; no hay sincronización entre equipos.</td></tr>
+          <tr><td>El backtest dice que faltan velas</td><td>El par o el marco tienen poco histórico.</td><td>Prueba otro marco o ejecútalo con el modo demostración.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="glosario">
+      <h2><span class="num">15</span>Glosario</h2>
+      <table>
+        <thead><tr><th>Término</th><th>Significado</th></tr></thead>
+        <tbody>
+          <tr><td>Vela</td><td>Resumen de apertura, máximo, mínimo y cierre de un periodo.</td></tr>
+          <tr><td>RSI</td><td>Índice de fuerza relativa; mide si el precio subió o bajó demasiado en las últimas velas.</td></tr>
+          <tr><td>Bandas de Bollinger</td><td>Media y dos desvíos estándar: muestran el rango estadístico del precio.</td></tr>
+          <tr><td>EMA</td><td>Media móvil exponencial: da más peso a las velas recientes.</td></tr>
+          <tr><td>ATR</td><td>Rango medio true: una medida de volatilidad.</td></tr>
+          <tr><td>MACD</td><td>Diferencia entre dos medias exponenciales y su media de señal; mide impulso.</td></tr>
+          <tr><td>VWAP</td><td>Precio medio ponderado por volumen; se reinicia cada día en marcos intradía.</td></tr>
+          <tr><td>Heikin Ashi</td><td>Velas suavizadas que promedian apertura, máximo, mínimo y cierre.</td></tr>
+          <tr><td>Fibonacci</td><td>Niveles de retroceso (23,6 %, 38,2 %, 50 %, 61,8 %…) entre dos puntos del precio.</td></tr>
+          <tr><td>Alerta</td><td>Aviso que se dispara cuando el precio o el RSI cruzan un nivel; vive en el panel.</td></tr>
+          <tr><td>TP / SL</td><td>Toma de ganancias / límite de pérdida.</td></tr>
+          <tr><td>Largo / corto</td><td>Comprar esperando que suba / vender esperando que baje.</td></tr>
+          <tr><td>Backtest</td><td>Prueba de una estrategia sobre datos pasados.</td></tr>
+          <tr><td>Drawdown</td><td>Caída máxima del capital desde un máximo.</td></tr>
+          <tr><td>USDT</td><td>Moneda estable vinculada al dólar; los pares del panel cotizan contra ella.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="limites">
+      <h2><span class="num">16</span>Límites y aviso legal</h2>
+      <ul>
+        <li>El panel <strong>no ejecuta órdenes</strong> ni se conecta a cuentas de exchange.</li>
+        <li>Las señales son lecturas técnicas; <strong>no predicen el mercado</strong>.</li>
+        <li>El backtest usa velas cerradas del marco elegido, sin datos de tick ni intradía fino.</li>
+        <li>Los dibujos, la medición y las alertas son herramientas de análisis del navegador: no son órdenes ni se envían a un exchange.</li>
+        <li>El símbolo <code>KUCOIN:SOLUSDT</code> del enlace público se interpreta como <code>SOL/USDT</code>, pero los precios son de Binance; no se consulta KuCoin.</li>
+        <li>Las herramientas del gráfico son propias y no existe afiliación con TradingView.</li>
+        <li>La cuenta es local: no se sincroniza entre equipos ni se recupera sin la pregunta secreta.</li>
+        <li>El cobro de planes es de demostración en esta versión.</li>
+        <li>Las noticias pertenecen a sus medios; el panel solo enlaza sus titulares públicos.</li>
+        <li>El trading con apalancamiento puede ocasionar pérdidas superiores al capital.</li>
+      </ul>
+      <div class="aviso oro">
+        <strong>Nada de esto es asesoría financiera</strong>
+        Predictor Cripto es una herramienta de análisis. Opera con dinero que puedas permitirte perder y
+        contrasta siempre la información con la fuente original.
+      </div>
+    </section>
+
+    <section id="automatico">
+      <h2><span class="num">17</span>El bot automático</h2>
+      <p>El panel de estrategias te dice qué ve el mercado y te deja decidir. El
+      <strong>bot automático</strong> da el paso siguiente: ejecuta la estrategia solo,
+      con límites de riesgo escritos de antemano y un freno de emergencia. Es un
+      programa aparte, opcional, que se abre en su propio panel.</p>
+
+      <h3>Cómo se abre</h3>
+      <ul>
+        <li>En la carpeta <code>predictor-automatico</code>, ejecuta <code>abrir-automatico.cmd</code>.</li>
+        <li>Se abre el navegador en <code>http://127.0.0.1:8790</code>, solo en tu equipo.</li>
+        <li>Si abres <code>automatico.html</code> con doble clic, la página se ve pero no puede dar órdenes: le falta la llave que entrega el motor al servirla.</li>
+      </ul>
+
+      <h3>Las cinco pantallas</h3>
+      <ul>
+        <li><strong>Resumen</strong>: si el bot está trabajando, el precio, la cartera y la última señal con su motivo.</li>
+        <li><strong>Botsito</strong>: el asistente que lee el mercado en varios marcos y te da indicación, niveles, razones y respuestas a preguntas.</li>
+        <li><strong>Elegir bot</strong>: cinco bots ya configurados. El botón «Probar en el pasado» corre la simulación sobre mil velas reales.</li>
+        <li><strong>Encender</strong>: arranca en simulación. El modo real está detrás de tres cerraduras.</li>
+        <li><strong>Seguridad</strong>: freno de emergencia, cierre de todo, historial y permisos de la clave.</li>
+      </ul>
+
+      <h3>Simulación primero, real después</h3>
+      <p>La simulación usa <strong>precios reales de Binance</strong> y dinero imaginario: sirve
+      para ver el comportamiento verdadero sin arriesgar nada. Para operar en real hacen falta
+      las tres cosas a la vez, y el panel no las abre por ti:</p>
+      <ul>
+        <li>que el archivo del bot diga <code>"mode": "live"</code>;</li>
+        <li>que la variable <code>PREDICTOR_LIVE=1</code> esté en el entorno;</li>
+        <li>que confirmes en el panel escribiendo <code>REAL</code>.</li>
+      </ul>
+      <p>El panel del bot no pide claves: el motor las lee del archivo <code>.env</code> de tu
+      equipo y nunca las muestra ni las guarda en el historial.</p>
+
+      <h3>Botsito, el asistente</h3>
+      <p>Botsito lee el mercado en el marco del bot y en dos marcos superiores, y te da
+      una indicación con su fuerza, niveles de entrada, stop y objetivo, las razones a
+      favor y en contra, y las cautelas. Funciona sin claves; opcionalmente se le puede
+      conectar un modelo de lenguaje para que redacte la explicación. No ejecuta
+      órdenes: te da su lectura para que decidas.</p>
+
+      <h3>Qué te protege</h3>
+      <ul>
+        <li><strong>Límites</strong>: importe máximo por operación, máximo de posición, pérdida diaria, ritmo de órdenes y enfriamiento entre entradas.</li>
+        <li><strong>Freno de emergencia</strong>: detiene el bot al instante y le impide volver a operar hasta que lo liberes, aunque cierres el navegador.</li>
+        <li><strong>Stop en el exchange</strong>: al entrar, el motor coloca una orden de protección en Binance, así la pérdida está acotada aunque el programa se caiga.</li>
+        <li><strong>Historial inalterable</strong>: cada decisión queda encadenada con un hash; si alguien lo edita, el bot se niega a arrancar.</li>
+      </ul>
+
+      <div class="aviso oro">
+        <strong>Un backtest no es una promesa</strong>
+        Que una estrategia haya funcionado en el pasado no significa que vaya a ganar.
+        Empieza en simulación, con un importe pequeño y solo con dinero que puedas perder.
+      </div>
+
+      <p>Volver al <a href="predictor.html">panel de estrategias</a> ·
+      abrir el <a href="automatico.html">panel del bot</a></p>
+    </section>
+
+  </article>
+</div>
+
+<footer class="pie">
+  <strong>Predictor Cripto · Manual del usuario · Versión 2.1 · 2026</strong><br>
+  © 2026 Alejandro Carnevali · Todos los derechos reservados.
+  <nav>
+    <a href="index.html">Inicio</a>
+    <a href="acceso.html">Entrar</a>
+    <a href="predictor.html">Panel</a>
+    <a href="automatico.html">Bot automático</a>
+  </nav>
+</footer>
+
+</body>
+</html>

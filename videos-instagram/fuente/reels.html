@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de reels · Predictor Cripto</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(900px 600px at 50% -10%, #12233d, #04070f 72%);
+    color: #eaf7ff;
+    font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 22px 16px;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -.3px; }
+  p { margin: 4px 0 0; color: #8fb3c3; font-size: 12.5px; text-align: center; }
+  .marco {
+    margin: 16px 0 12px;
+    padding: 10px;
+    border: 1px solid rgba(125, 196, 221, .26);
+    border-radius: 22px;
+    background: #02070d;
+    box-shadow: 0 30px 90px -30px #000;
+  }
+  canvas { display: block; width: min(78vw, 330px); height: auto; border-radius: 13px; background: #070b14; }
+  .barra { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 520px; }
+  button {
+    border: 0; border-radius: 12px; padding: 11px 20px; font: inherit; font-weight: 700; cursor: pointer;
+    background: linear-gradient(145deg, #22d3ee, #7c3aed); color: #04121a;
+  }
+  button:disabled { opacity: .5; cursor: wait; }
+  #estado { min-height: 22px; font-size: 13px; color: #9fc7d6; text-align: center; }
+  .nota { max-width: 570px; color: #6b8198; font-size: 11.5px; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <h1>Predictor Cripto · Reels</h1>
+  <p id="subtitulo">Preparando…</p>
+  <div class="marco"><canvas id="lienzo" width="1080" height="1920"></canvas></div>
+  <div class="barra">
+    <button id="grabar" type="button">Grabar reel</button>
+    <span id="estado">Cargando…</span>
+  </div>
+  <p class="nota">1080 × 1920 · 30 fps · MP4 con H.264/AAC · música instrumental propia.</p>
+
+<script>
+(() => {
+  'use strict';
+  const W = 1080, H = 1920;
+  const FUENTE = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+  const LIENZO = document.getElementById('lienzo');
+  const CTX = LIENZO.getContext('2d', { alpha: false });
+  const BOTON = document.getElementById('grabar');
+  const ESTADO = document.getElementById('estado');
+  const SUBTITULO = document.getElementById('subtitulo');
+  const PARAMS = new URLSearchParams(location.search);
+  const NUM_REEL = Math.max(1, Number(PARAMS.get('reel') || 1));
+
+  let datos = null, reel = null, cierre = null, escenas = [], inicios = [], total = 0;
+  let imagenes = {}, logo = null, audioBytes = null;
+  let listo = false, grabando = false, terminado = false;
+  let portadaT = 2.2;
+  let patronFondo = null;
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function easeOutCubic(p) { p = clamp(p, 0, 1); return 1 - Math.pow(1 - p, 3); }
+  function easeInCubic(p) { p = clamp(p, 0, 1); return p * p * p; }
+  function rgba(hex, alfa) {
+    const h = String(hex || '#2dd4ab').replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alfa + ')';
+  }
+  function redondear(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function cargarImagen(src) {
+    return new Promise((ok, mal) => {
+      const img = new Image();
+      img.onload = () => ok(img);
+      img.onerror = () => mal(new Error('No cargó ' + src));
+      img.src = src;
+    });
+  }
+
+  function partes(texto) {
+    const out = [];
+    String(texto || '').split('*').forEach((t, i) => {
+      if (t) out.push({ texto: t, acento: i % 2 === 1 });
+    });
+    return out;
+  }
+  function anchoLinea(linea) {
+    let w = 0;
+    linea.forEach((s) => { w += CTX.measureText(s.texto).width; });
+    return w;
+  }
+  function envolver(texto, maxW) {
+    const palabras = String(texto || '').split(/\s+/).filter(Boolean);
+    const lineas = [];
+    let actual = '';
+    palabras.forEach((p) => {
+      const prueba = (actual ? actual + ' ' : '') + p;
+      if (CTX.measureText(prueba).width <= maxW || !actual) actual = prueba;
+      else { lineas.push(actual); actual = p; }
+    });
+    if (actual) lineas.push(actual);
+    return lineas;
+  }
+
+  function prepararTitulo(texto, maxW, inicial, minimo) {
+    const lineas = String(texto || '').split('\n').map(partes);
+    let size = inicial;
+    while (size > minimo) {
+      CTX.font = '900 ' + size + 'px ' + FUENTE;
+      const max = Math.max.apply(null, lineas.map(anchoLinea));
+      if (max <= maxW) break;
+      size -= 2;
+    }
+    return { lineas: lineas, size: size, interlinea: Math.round(size * 1.07) };
+  }
+
+  function prepararPills(lista, maxW) {
+    CTX.font = '700 24px ' + FUENTE;
+    const filas = [];
+    let fila = [], ancho = 0;
+    (lista || []).forEach((texto) => {
+      const tw = CTX.measureText(texto).width;
+      const w = tw + 68;
+      if (fila.length && ancho + 14 + w > maxW) {
+        filas.push(fila); fila = []; ancho = 0;
+      }
+      ancho += (fila.length ? 14 : 0) + w;
+      fila.push({ texto: texto, ancho: w });
+    });
+    if (fila.length) filas.push(fila);
+    return filas;
+  }
+
+  function prepararEscena(e) {
+    if (e.tipo === 'cierre') {
+      e._titulo = prepararTitulo(e.titulo, 890, 72, 50);
+      CTX.font = '500 30px ' + FUENTE;
+      e._cuerpo = envolver(e.subtitulo, 840);
+      e._pills = prepararPills(e.pills, 850);
+      e._cta = String(e.cta || '');
+      return;
+    }
+    e._titulo = prepararTitulo(e.titulo, 950, 92, 64);
+    CTX.font = '500 30px ' + FUENTE;
+    e._cuerpo = envolver(e.subtitulo, 950);
+    e._pills = prepararPills(e.pills, 950);
+    const img = imagenes[e.imagen];
+    if (img) {
+      const relacion = img.naturalWidth / img.naturalHeight;
+      let w = 1000, h = w / relacion;
+      if (h > 780) { h = 780; w = h * relacion; }
+      e._img = { img: img, x: (W - w) / 2, y: 620 + (780 - h) / 2, w: w, h: h, relacion: relacion };
+    }
+  }
+
+  function prepararFondo() {
+    const c = document.createElement('canvas');
+    c.width = 88; c.height = 88;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(255,255,255,.055)';
+    g.beginPath(); g.arc(44, 44, 1.7, 0, Math.PI * 2); g.fill();
+    patronFondo = CTX.createPattern(c, 'repeat');
+  }
+
+  function fondo(t) {
+    const grad = CTX.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#0b1424');
+    grad.addColorStop(0.5, '#070d18');
+    grad.addColorStop(1, '#03060c');
+    CTX.fillStyle = grad;
+    CTX.fillRect(0, 0, W, H);
+
+    const x1 = 870 + Math.sin(t * 0.22) * 45;
+    const x2 = 140 + Math.cos(t * 0.18) * 55;
+    const g1 = CTX.createRadialGradient(x1, 250, 0, x1, 250, 720);
+    g1.addColorStop(0, rgba(reel.acento, 0.27));
+    g1.addColorStop(0.5, rgba(reel.acento, 0.09));
+    g1.addColorStop(1, rgba(reel.acento, 0));
+    CTX.fillStyle = g1; CTX.fillRect(0, 0, W, H);
+
+    const g2 = CTX.createRadialGradient(x2, 1620, 0, x2, 1620, 760);
+    g2.addColorStop(0, rgba(reel.acento2, 0.18));
+    g2.addColorStop(0.55, rgba(reel.acento2, 0.06));
+    g2.addColorStop(1, rgba(reel.acento2, 0));
+    CTX.fillStyle = g2; CTX.fillRect(0, 0, W, H);
+
+    if (patronFondo) {
+      CTX.save();
+      CTX.globalAlpha = 0.9;
+      CTX.fillStyle = patronFondo;
+      CTX.fillRect(0, 0, W, H);
+      CTX.restore();
+    }
+
+    const bajo = CTX.createLinearGradient(0, H - 780, 0, H);
+    bajo.addColorStop(0, 'rgba(0,0,0,0)');
+    bajo.addColorStop(1, 'rgba(0,0,0,.42)');
+    CTX.fillStyle = bajo; CTX.fillRect(0, H - 780, W, 780);
+  }
+
+  function marca(i) {
+    if (logo) {
+      CTX.save();
+      CTX.shadowColor = rgba(reel.acento, 0.45);
+      CTX.shadowBlur = 32;
+      CTX.drawImage(logo, 58, 54, 92, 92);
+      CTX.restore();
+    }
+    CTX.textBaseline = 'top';
+    CTX.textAlign = 'left';
+    CTX.fillStyle = '#f7fbff';
+    CTX.font = '800 46px ' + FUENTE;
+    CTX.fillText('Predictor Cripto', 168, 66);
+    CTX.fillStyle = 'rgba(233,247,255,.52)';
+    CTX.font = '700 15px ' + FUENTE;
+    CTX.fillText('ANÁLISIS CON REGLAS', 170, 122);
+
+    CTX.textAlign = 'right';
+    CTX.fillStyle = reel.acento;
+    CTX.font = '800 19px ' + FUENTE;
+    CTX.fillText('REEL ' + String(reel.id).padStart(2, '0'), 1012, 80);
+    CTX.fillStyle = 'rgba(233,247,255,.62)';
+    CTX.font = '600 24px ' + FUENTE;
+    CTX.fillText(String(i + 1).padStart(2, '0') + ' / ' + String(escenas.length).padStart(2, '0'), 1012, 110);
+    CTX.textAlign = 'left';
+  }
+
+  function dibujarLinea(linea, x, y, color, acento, centrada) {
+    const ancho = anchoLinea(linea);
+    let cursor = centrada ? x - ancho / 2 : x;
+    linea.forEach((s) => {
+      CTX.fillStyle = s.acento ? acento : color;
+      CTX.fillText(s.texto, cursor, y);
+      cursor += CTX.measureText(s.texto).width;
+    });
+  }
+
+  function pills(e, tLocal, centradas, topInicial) {
+    const top = typeof topInicial === 'number' ? topInicial : 1430;
+    CTX.textBaseline = 'middle';
+    CTX.font = '700 24px ' + FUENTE;
+    let indice = 0;
+    e._pills.forEach((fila, f) => {
+      const totalFila = fila.reduce((s, p) => s + p.ancho, 0) + Math.max(0, fila.length - 1) * 14;
+      let x = centradas ? (W - totalFila) / 2 : 70;
+      const y = top + f * 68;
+      fila.forEach((p) => {
+        const pEnt = easeOutCubic(clamp((tLocal - (0.38 + indice * 0.075)) / 0.28, 0, 1));
+        CTX.save();
+        CTX.globalAlpha = pEnt;
+        CTX.translate(0, (1 - pEnt) * 18);
+        redondear(CTX, x, y, p.ancho, 56, 28);
+        CTX.fillStyle = rgba(reel.acento, 0.12);
+        CTX.fill();
+        CTX.strokeStyle = rgba(reel.acento, 0.52);
+        CTX.lineWidth = 1.5;
+        CTX.stroke();
+        CTX.fillStyle = reel.acento;
+        CTX.beginPath(); CTX.arc(x + 25, y + 28, 4.5, 0, Math.PI * 2); CTX.fill();
+        CTX.fillStyle = '#eef9ff';
+        CTX.fillText(p.texto, x + 43, y + 28);
+        CTX.restore();
+        x += p.ancho + 14;
+        indice++;
+      });
+    });
+  }
+
+  function tarjetaImagen(e, tLocal) {
+    const c = e._img;
+    if (!c) return;
+    const pEnt = easeOutCubic(clamp((tLocal - 0.18) / 0.46, 0, 1));
+    CTX.save();
+    CTX.globalAlpha = pEnt;
+    CTX.translate(0, (1 - pEnt) * 48);
+
+    // Sombra y cuerpo redondeado.
+    CTX.save();
+    redondear(CTX, c.x, c.y, c.w, c.h, 28);
+    CTX.shadowColor = 'rgba(0,0,0,.55)';
+    CTX.shadowBlur = 55;
+    CTX.shadowOffsetY = 28;
+    CTX.fillStyle = '#08141d';
+    CTX.fill();
+    CTX.restore();
+
+    CTX.save();
+    redondear(CTX, c.x, c.y, c.w, c.h, 28);
+    CTX.clip();
+    CTX.drawImage(c.img, c.x, c.y, c.w, c.h);
+    CTX.restore();
+
+    CTX.save();
+    redondear(CTX, c.x, c.y, c.w, c.h, 28);
+    CTX.strokeStyle = 'rgba(255,255,255,.2)';
+    CTX.lineWidth = 1.5;
+    CTX.stroke();
+    CTX.restore();
+    CTX.restore();
+  }
+
+  function escenaContenido(e, tLocal) {
+    if (e.tipo === 'cierre') return cierreContenido(e, tLocal);
+
+    // Antetítulo.
+    const pAnte = easeOutCubic(clamp(tLocal / 0.32, 0, 1));
+    CTX.save();
+    CTX.globalAlpha = pAnte;
+    CTX.translate((1 - pAnte) * -18, 0);
+    CTX.fillStyle = e.acento || reel.acento;
+    CTX.fillRect(70, 246, 28, 3);
+    CTX.textBaseline = 'top';
+    CTX.font = '800 27px ' + FUENTE;
+    CTX.fillText(String(e.kicker || '').toUpperCase(), 112, 228);
+    CTX.restore();
+
+    // Título con aparición línea por línea.
+    CTX.textBaseline = 'top';
+    const t = e._titulo;
+    CTX.font = '900 ' + t.size + 'px ' + FUENTE;
+    t.lineas.forEach((linea, i) => {
+      const p = easeOutCubic(clamp((tLocal - (0.06 + i * 0.085)) / 0.36, 0, 1));
+      CTX.save();
+      CTX.globalAlpha = p;
+      CTX.translate(0, (1 - p) * 28);
+      dibujarLinea(linea, 70, 282 + i * t.interlinea, '#f7fbff', reel.acento, false);
+      CTX.restore();
+    });
+
+    // Subtítulo.
+    const yCuerpo = 282 + t.lineas.length * t.interlinea + 28;
+    CTX.font = '500 30px ' + FUENTE;
+    const pCuerpo = easeOutCubic(clamp((tLocal - 0.22) / 0.36, 0, 1));
+    CTX.save();
+    CTX.globalAlpha = pCuerpo;
+    CTX.translate(0, (1 - pCuerpo) * 18);
+    CTX.fillStyle = '#c3d6e2';
+    e._cuerpo.forEach((linea, i) => CTX.fillText(linea, 70, yCuerpo + i * 40));
+    CTX.restore();
+
+    // Tarjeta de captura.
+    tarjetaImagen(e, tLocal);
+
+    // Píldoras con datos.
+    pills(e, tLocal, false);
+  }
+
+  function cierreContenido(e, tLocal) {
+    // Logo central.
+    const pLogo = easeOutCubic(clamp(tLocal / 0.75, 0, 1));
+    if (logo) {
+      CTX.save();
+      CTX.globalAlpha = pLogo;
+      CTX.translate(W / 2, 410);
+      CTX.scale(0.82 + 0.18 * pLogo, 0.82 + 0.18 * pLogo);
+      CTX.shadowColor = rgba(reel.acento, 0.45);
+      CTX.shadowBlur = 48;
+      CTX.drawImage(logo, -86, -86, 172, 172);
+      CTX.restore();
+    }
+
+    // Titular.
+    const t = e._titulo;
+    CTX.textBaseline = 'top';
+    CTX.font = '900 ' + t.size + 'px ' + FUENTE;
+    const yTitulo = 560;
+    t.lineas.forEach((linea, i) => {
+      const p = easeOutCubic(clamp((tLocal - (0.16 + i * 0.085)) / 0.42, 0, 1));
+      CTX.save();
+      CTX.globalAlpha = p;
+      CTX.translate(0, (1 - p) * 24);
+      dibujarLinea(linea, W / 2, yTitulo + i * t.interlinea, '#f7fbff', reel.acento, true);
+      CTX.restore();
+    });
+
+    // Subtítulo.
+    CTX.font = '500 30px ' + FUENTE;
+    const ySub = yTitulo + t.lineas.length * t.interlinea + 26;
+    const pSub = easeOutCubic(clamp((tLocal - 0.42) / 0.36, 0, 1));
+    CTX.save();
+    CTX.globalAlpha = pSub;
+    CTX.fillStyle = '#bcd1dd';
+    CTX.textAlign = 'center';
+    e._cuerpo.forEach((linea, i) => CTX.fillText(linea, W / 2, ySub + i * 40));
+    CTX.restore();
+    CTX.textAlign = 'left';
+
+    // Píldoras centradas, antes del CTA.
+    pills(e, tLocal, true, 1000);
+
+    // CTA.
+    const pCta = easeOutCubic(clamp((tLocal - 0.62) / 0.4, 0, 1));
+    CTX.save();
+    CTX.globalAlpha = pCta;
+    CTX.translate(0, (1 - pCta) * 20);
+    CTX.font = '800 31px ' + FUENTE;
+    const ancho = CTX.measureText(e._cta).width + 86;
+    const x = (W - ancho) / 2, y = 1140;
+    redondear(CTX, x, y, ancho, 84, 42);
+    CTX.fillStyle = reel.acento;
+    CTX.fill();
+    CTX.fillStyle = '#04141a';
+    CTX.textAlign = 'center';
+    CTX.textBaseline = 'middle';
+    CTX.fillText(e._cta, W / 2, y + 43);
+    CTX.restore();
+    CTX.textAlign = 'left';
+    CTX.textBaseline = 'top';
+  }
+
+  function dibujar(t) {
+    CTX.clearRect(0, 0, W, H);
+    fondo(t);
+    let i = 0;
+    while (i + 1 < escenas.length && t >= inicios[i + 1]) i++;
+    const e = escenas[i];
+    const local = clamp(t - inicios[i], 0, e.dur);
+    marca(i);
+
+    // Salida suave del contenido antes de cambiar de escena.
+    const salida = 0.28;
+    if (i < escenas.length - 1 && local > e.dur - salida) {
+      const p = easeInCubic((local - (e.dur - salida)) / salida);
+      CTX.save();
+      CTX.globalAlpha = 1 - p;
+      CTX.translate(0, -p * 54);
+      escenaContenido(e, e.dur);
+      CTX.restore();
+    } else {
+      escenaContenido(e, local);
+    }
+
+    // Barra de progreso.
+    CTX.fillStyle = 'rgba(255,255,255,.12)';
+    CTX.fillRect(64, 1888, 952, 4);
+    CTX.fillStyle = reel.acento;
+    CTX.fillRect(64, 1888, 952 * clamp(t / Math.max(0.01, total), 0, 1), 4);
+
+  }
+
+  async function preparar() {
+    datos = await fetch('reels.json', { cache: 'no-store' }).then((r) => {
+      if (!r.ok) throw new Error('No se pudo leer reels.json');
+      return r.json();
+    });
+    reel = datos.reels.find((r) => Number(r.id) === NUM_REEL);
+    if (!reel) throw new Error('No existe el reel ' + NUM_REEL);
+    cierre = datos.cierre;
+    portadaT = Number(reel.portadaT) || 2.2;
+    escenas = reel.escenas.map((e) => e.tipo === 'cierre'
+      ? Object.assign({}, cierre, e, { tipo: 'cierre' })
+      : e);
+    inicios = [];
+    let acum = 0;
+    escenas.forEach((e) => { inicios.push(acum); acum += e.dur; });
+    total = acum;
+
+    prepararFondo();
+    const fuentes = new Set(['logo.svg']);
+    escenas.forEach((e) => { if (e.imagen) fuentes.add(e.imagen); });
+    const pares = await Promise.all(Array.from(fuentes).map(async (src) => [src, await cargarImagen(src)]));
+    pares.forEach(([src, img]) => {
+      if (src === 'logo.svg') logo = img; else imagenes[src] = img;
+    });
+    audioBytes = await fetch('audio/reel-' + String(reel.id).padStart(2, '0') + '.wav', { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error('No se pudo leer el audio'); return r.arrayBuffer(); });
+    escenas.forEach(prepararEscena);
+
+    SUBTITULO.textContent = reel.titulo + ' · ' + total.toFixed(1).replace('.', ',') + ' s · ' + escenas.length + ' escenas';
+    document.title = 'Reel ' + String(reel.id).padStart(2, '0') + ' · ' + reel.titulo + ' · Predictor Cripto';
+    dibujar(portadaT);
+    listo = true;
+    window.__listo = true;
+    window.__reel = { id: reel.id, total: total, escenas: escenas.length };
+    ESTADO.textContent = 'Listo para grabar · ' + total.toFixed(1).replace('.', ',') + ' s';
+  }
+
+  function mimeElegido() {
+    const candidatos = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4',
+    ];
+    for (const m of candidatos) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+    }
+    return '';
+  }
+
+  async function iniciar() {
+    if (!listo || grabando) return;
+    grabando = true; terminado = false;
+    window.__hecho = false; window.__error = '';
+    BOTON.disabled = true;
+    ESTADO.textContent = 'Preparando audio…';
+    let ctxAudio = null, fuente = null, rec = null, inicio = 0;
+    try {
+      const mime = mimeElegido();
+      if (!mime) throw new Error('Este Chrome no permite grabar MP4 (H.264/AAC).');
+      ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+      await ctxAudio.resume();
+      const buffer = await ctxAudio.decodeAudioData(audioBytes.slice(0));
+
+      // Calentamiento: en este equipo el primer MediaRecorder de 1080×1920 puede
+      // tardar unos segundos en inicializar el codificador. La toma real se hace
+      // después, para que no tenga ese hueco de cuadros.
+      const flujoVideo = LIENZO.captureStream(30);
+      ESTADO.textContent = 'Calentando codificador…';
+      const destinoCaliente = ctxAudio.createMediaStreamDestination();
+      const osc = ctxAudio.createOscillator();
+      const silencio = ctxAudio.createGain();
+      silencio.gain.value = 0;
+      osc.connect(silencio).connect(destinoCaliente);
+      osc.start();
+      const caliente = new MediaRecorder(
+        new MediaStream([...flujoVideo.getVideoTracks(), ...destinoCaliente.stream.getAudioTracks()]),
+        { mimeType: mime, videoBitsPerSecond: 5500000, audioBitsPerSecond: 160000 }
+      );
+      const inicioCal = performance.now();
+      let rafCal = 0;
+      const animarCal = () => {
+        const tc = (performance.now() - inicioCal) / 1000;
+        if (tc >= 6.5) return;
+        dibujar(tc);
+        rafCal = requestAnimationFrame(animarCal);
+      };
+      await new Promise((resolve) => {
+        let hecho = false;
+        const terminar = () => { if (!hecho) { hecho = true; resolve(); } };
+        caliente.onstop = terminar;
+        caliente.onerror = terminar;
+        rafCal = requestAnimationFrame(animarCal);
+        caliente.start(1000);
+        setTimeout(() => { try { caliente.stop(); } catch (e) { terminar(); } }, 6500);
+      });
+      try { cancelAnimationFrame(rafCal); } catch (e) {}
+      try { osc.stop(); } catch (e) {}
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      const destino = ctxAudio.createMediaStreamDestination();
+      fuente = ctxAudio.createBufferSource();
+      fuente.buffer = buffer;
+      fuente.connect(destino);
+      const flujo = new MediaStream([...flujoVideo.getVideoTracks(), ...destino.stream.getAudioTracks()]);
+      rec = new MediaRecorder(flujo, { mimeType: mime, videoBitsPerSecond: 5500000, audioBitsPerSecond: 160000 });
+      const partes = [];
+      rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) partes.push(ev.data); };
+      rec.onerror = (ev) => {
+        window.__error = 'MediaRecorder: ' + (ev.error ? ev.error.message : 'error');
+        ESTADO.textContent = window.__error;
+        grabando = false; BOTON.disabled = false;
+      };
+      rec.onstop = async () => {
+        try {
+          const blob = new Blob(partes, { type: mime.split(';')[0] });
+          ESTADO.textContent = 'Guardando ' + (blob.size / 1048576).toFixed(1) + ' MB…';
+          const nombre = 'reel-' + String(reel.id).padStart(2, '0') + '-' + reel.slug + '.mp4';
+          const resp = await fetch('/guardar?name=' + encodeURIComponent(nombre), {
+            method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: blob,
+          });
+          const info = await resp.json();
+          if (!resp.ok || !info.ok) throw new Error(info.error || ('HTTP ' + resp.status));
+          window.__video = { archivo: info.archivo, bytes: info.bytes, mime: mime };
+          window.__hecho = true;
+          ESTADO.textContent = 'Video guardado · ' + (info.bytes / 1048576).toFixed(1) + ' MB';
+          BOTON.textContent = 'Volver a grabar';
+        } catch (err) {
+          window.__error = err.message;
+          ESTADO.textContent = 'Error al guardar: ' + err.message;
+        } finally {
+          grabando = false; BOTON.disabled = false;
+          try { if (ctxAudio) ctxAudio.close(); } catch (e) {}
+        }
+      };
+      // La primera imagen capturada debe ser el arranque real, no la portada.
+      dibujar(0);
+      rec.start(1000);
+      const arranque = ctxAudio.currentTime + 0.25;
+      fuente.start(arranque);
+      inicio = arranque;
+      ESTADO.textContent = 'Grabando… ' + total.toFixed(0) + ' s';
+      const animar = () => {
+        if (!grabando || terminado) return;
+        const t = ctxAudio.currentTime - arranque;
+        if (t >= total) {
+          terminado = true;
+          dibujar(total);
+          try { fuente.stop(); } catch (e) {}
+          try { rec.stop(); } catch (e) {}
+          return;
+        }
+        dibujar(Math.max(0, t));
+        requestAnimationFrame(animar);
+      };
+      requestAnimationFrame(animar);
+    } catch (err) {
+      window.__error = err.message;
+      ESTADO.textContent = 'Error: ' + err.message;
+      grabando = false; BOTON.disabled = false;
+      try { if (ctxAudio) ctxAudio.close(); } catch (e) {}
+    }
+  }
+
+  BOTON.addEventListener('click', iniciar);
+
+  window.portada = function (t) {
+    dibujar(typeof t === 'number' ? t : portadaT);
+    return LIENZO.toDataURL('image/png');
+  };
+  window.dibujarEn = dibujar;
+
+  preparar().then(() => {
+    BOTON.disabled = false;
+    if (PARAMS.get('auto') === '1') iniciar();
+  }).catch((err) => {
+    window.__error = err.message;
+    ESTADO.textContent = 'Error de carga: ' + err.message;
+    SUBTITULO.textContent = 'Error: ' + err.message;
+  });
+})();
+</script>
+</body>
+</html>

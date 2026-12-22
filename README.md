@@ -1,0 +1,293 @@
+# Predictor Cripto
+
+> **Términos y condiciones:** [documento legal](TERMINOS-Y-CONDICIONES.md) · [versión pública para imprimir](terminos.html). Versión 1.0, vigente desde el 18/12/2026. Los términos del bot automático están en [Predictor Automático](../predictor-automatico/TERMINOS-Y-CONDICIONES.md).
+
+Panel de trading algorítmico con un **gráfico profesional propio**, velas de Binance,
+doce marcos, cuatro estrategias técnicas, dibujos, indicadores, alertas, noticias
+cripto del día, backtest con comisiones, cuentas de usuario y suscripciones. Todo
+en archivos estáticos: sin servidor, sin dependencias y sin proceso de compilación
+externo. **No pide claves de API ni se conecta a cuentas de exchange**: solo lee
+datos públicos.
+
+**© 2026 Alejandro Carnevali · Todos los derechos reservados.**
+
+```powershell
+.\abrir-predictor.cmd        # abre la landing (index.html)
+```
+
+---
+
+## 1. Las páginas
+
+| Archivo | Qué es |
+|---|---|
+| `index.html` | **Landing** comercial: propuesta, funciones, cómo funciona, precios, preguntas y llamadas a la acción. Sin JavaScript. Contacto por **Telegram** con botón flotante, en el cierre y en el pie (enlace externo, sin scripts). |
+| `acceso.html` | **Registro, ingreso y recuperación** de clave, con las tres pestañas. |
+| `predictor.html` | **Panel**: gráfico, estrategias, señales, **Botsito** (lectura y chat en vivo), motor de análisis, noticias, backtest y diario. Exige sesión. |
+| `automatico.html` | **Panel del bot automático**: resumen, **Botsito**, elección de bot, backtest, encendido y seguridad. Habla con el motor de `predictor-automatico` por `127.0.0.1:8790`. |
+| `manual.html` | **Manual del usuario**: 17 secciones con capturas, pasos, tablas, glosario y solución de problemas. Sin JavaScript y con estilos de impresión. |
+
+Flujo: landing → crear cuenta (14 días de prueba) → panel → al vencer, muro de
+planes → activar → panel. «Salir» cierra la sesión y vuelve al acceso.
+
+## 2. Qué hace el panel
+
+| Bloque | Contenido |
+|---|---|
+| Cinta | 20 pares USDT con precio y variación 20 h; REST + WebSocket; búsqueda, pares añadidos y favoritos |
+| Gráfico | Canvas propio: 5 tipos, 12 marcos, 5 superpuestos, 5 osciladores, zoom, paneo, cruz, escala logarítmica y captura PNG |
+| Dibujos | Línea horizontal, tendencia, rectángulo, Fibonacci, medición, selección y borrado; se guardan por par |
+| Alertas | Precio o RSI, cruce arriba/abajo, aviso en el panel y lista de disparadas; se guardan en el navegador |
+| Estrategias | BB + RSI, cruce de EMA, momentum de 3 velas y BB + RSI de doble filtro |
+| Parámetros | Cada estrategia expone sus longitudes y umbrales con controles |
+| Riesgo | Toma de ganancias y límite de pérdida en %; modo espejo para cortos |
+| Señales | Últimas tres (o historial completo) con motivo, precio y niveles |
+| Botsito | Asistente en la columna derecha: indicación, fuerza, entrada/stop/objetivo, razones y aviso legal; confirma con las tendencias de 1h y 4h. **Chat que responde en vivo**: precios, análisis de cualquier par, tendencias, mercado, subidas/bajadas, miedo y codicia, noticias e indicadores |
+| Oportunidades | **Top 10 cada 5 minutos**: Botsito escanea los pares del panel y publica los diez con más fuerza, con señal, precio, 24 h, tendencia y marco |
+| Radar | Mapa de los veinte pares con su variación de 24 h; un clic abre el par en el gráfico |
+| Calculadora | Tamaño de posición según capital, riesgo y distancia del stop; muestra la pérdida y el stop si entras ahora |
+| Motor | Lectura explicable con 8 factores y confianza 50–95 |
+| Predicción | Sesgo, confianza, TP/SL, soporte/resistencia; Telegram; guardar |
+| Backtest | Las cuatro estrategias sobre 1000 velas, con tabla y curva de capital |
+| Educación | Cuatro pestañas de solo lectura: 16 patrones de velas, 11 patrones gráficos, control de riesgo (con tabla de beneficio/riesgo y ejemplo OCO) y las cuatro estrategias. Diagramas SVG propios; sin descargas, copia ni impresión |
+| Noticias | Las tres noticias cripto principales del día desde CriptoNoticias (respaldo Cointelegraph), con fuente, hora, autor y enlace |
+| Diario | Persistente en `localStorage`, con borrado por fila |
+| Cuenta | Ficha con nombre, plan, días restantes, «Plan» y «Salir» |
+
+> **Protección de Educación.** La tarjeta de solo lectura no incluye archivos, enlaces ni botones de descarga; bloquea copia, arrastre, menú contextual e impresión y sus diagramas son SVG propios. Es una protección de interfaz: al ser una página estática, el HTML/JS sigue siendo visible con las herramientas del navegador; no sustituye un DRM ni un servidor de contenidos.
+
+### 2.1 Gráfico profesional
+
+El gráfico se dibuja en canvas, sin librerías. La barra superior permite elegir
+entre **velas, barras OHLC, línea, área y Heikin Ashi**; **SMA 20, EMA 50, EMA 200,
+Bollinger (20, 2) y VWAP**; y un oscilador entre **volumen, RSI (10), MACD
+(12, 26, 9), estocástico (10, 3, 3) y ATR (10)**. Las plantillas Tendencia,
+Reversión, Limpio y Momento encienden varias piezas a la vez.
+
+La rueda hace zoom sobre el cursor, arrastrar desplaza, el doble clic recentra y
+la tecla `0` vuelve a la vista inicial. La cruz dibuja las etiquetas de precio y
+hora, la leyenda muestra OHLC, variación, volumen y los indicadores activos, y la
+regla (`M`) mide porcentaje, velas y tiempo entre dos puntos. Los dibujos
+(horizontal, tendencia, rectángulo y Fibonacci) se seleccionan y se borran con
+`Supr`; se guardan por par en `localStorage`. La cámara descarga una captura del
+precio y del oscilador.
+
+El buscador acepta `SOL/USDT`, `SOLUSDT` y el prefijo de un enlace público como
+`KUCOIN:SOLUSDT`, que se resuelve al par **SOL/USDT**; los precios siguen siendo
+públicos de **Binance** (no se consulta KuCoin). Los favoritos y los pares
+añadidos se conservan al recargar.
+
+Las alertas se revisan con cada tick de la cinta (precio) o con cada vela cerrada
+(RSI); solo se disparan al **cruzar** el nivel en la dirección elegida, avisan
+dentro del panel y quedan registradas con hora y valor. No envían correo, SMS ni
+Telegram automático.
+
+> **Sin área de API.** La versión anterior permitía pegar una clave de Binance
+> para consultar saldos. Se retiró por completo: el panel no pide credenciales,
+> no firma peticiones privadas y no guarda claves. Solo usa la API pública de
+> mercado (velas, precios y tickers).
+
+## 3. Backtest
+
+`src/backtest.js` recorre velas cerradas y aplica una posición a la vez:
+
+1. la señal se ejecuta en la **apertura de la vela siguiente**;
+2. se aplica **deslizamiento** (0,02 % por lado) y **comisión** (0,1 % por lado);
+3. la salida ocurre por **objetivo**, **stop**, **señal contraria** o **40 velas**;
+4. si en la misma vela se tocan stop y objetivo, se asume el stop (conservador).
+
+Devuelve operaciones, curva de capital y métricas: total, acierto, factor de
+beneficio, expectativa, caída máxima, retorno, mejor, peor, barras medias,
+largos y cortos. La tabla compara las cuatro estrategias con los parámetros
+vigentes y resalta la de mayor retorno.
+
+## 4. Noticias del día
+
+`src/noticias.js` lee el feed público de **CriptoNoticias** y, si falla, el de
+**Cointelegraph**. La consulta pasa por el puente `rss2json`, que entrega JSON
+con CORS abierto: es la forma de leer un RSS desde una página estática abierta
+incluso con `file://`.
+
+| Paso | Qué ocurre |
+|---|---|
+| Consulta | `GET api.rss2json.com/v1/api.json?rss_url=<feed>&count=12`, con 12 s de espera |
+| Limpieza | Se quitan etiquetas HTML, se decodifican entidades y el resumen se recorta a 220 caracteres |
+| Orden | Del más nuevo al más viejo, sin enlaces ni títulos repetidos |
+| Selección | Primero las de **hoy**; si el día aún no tiene tres, se completan con las más recientes |
+| Caché | Los titulares se guardan en `localStorage` bajo `predictor.noticias.v1` |
+| Sin red | Se muestran los guardados con la etiqueta «Sin conexión»; si nunca hubo lectura, se ofrece «Reintentar» |
+
+El bloque muestra número, titular enlazado (pestaña nueva, `rel="noopener
+noreferrer"`), resumen, fuente, hora relativa y autor. El botón **Actualizar**
+vuelve a leer el feed. Las noticias **no entran** en el motor de señales: son
+contexto, no una variable del cálculo.
+
+## 5. Cuentas y suscripciones
+
+| Tema | Decisión |
+|---|---|
+| Claves | PBKDF2-SHA256, 120 000 iteraciones y sal de 16 bytes; nunca se guardan en claro |
+| Sesión | 12 horas, en `sessionStorage`, se invalida al cerrar sesión |
+| Recuperación | Pregunta secreta con respuesta también derivada con PBKDF2 |
+| Planes | Prueba 14 días · Básico US$ 19/30 d · Pro US$ 49/30 d |
+| Vencimiento | El panel se bloquea con el muro de planes; los datos no se tocan |
+| Activación | **Simulada**: no hay pasarela de pago conectada (se avisa en pantalla) |
+| Alcance | La cuenta vive en **este navegador**; no hay servidor ni sincronización |
+
+El muro también ofrece «Cerrar sesión» y explica que, al conectar una pasarela,
+esa misma pantalla sirve para cobrar.
+
+## 6. Diferencias con el app original
+
+El original se analizó a partir del código exportado (`../aistudio-app/`). La
+reconstrucción es **funcionalmente equivalente, no una copia**: código, diseño,
+textos y arquitectura son propios.
+
+| Aspecto | Original | Aquí |
+|---|---|---|
+| «IA» | Texto fijo y confianza aleatoria | Motor determinista de reglas con motivos numéricos |
+| Miedo y codicia | Valor fijo `72` | API pública de alternative.me |
+| Cinta | Solo WebSocket | REST + WebSocket, arranca poblada |
+| Vela en curso | Contaminaba los indicadores | Se descarta: solo velas cerradas |
+| Diario | Solo memoria | Persistente |
+| Backtest | No existía | Motor propio con costes y curva |
+| Cuentas | No existían | Registro, sesión, recuperación y planes |
+| Gráficos | 2 librerías | Canvas propio |
+
+No se ejecuta ninguna orden de compra o venta. El panel **no opera**.
+
+## 7. Arquitectura y construcción
+
+```
+predictor/
+├── index.html               ← landing (estática, escrita a mano)
+├── manual.html              ← manual del usuario (estático, imprimible)
+├── acceso.html              ← generada por build.mjs
+├── predictor.html           ← panel (generado)
+├── automatico.html          ← panel del bot automático (generado)
+├── logo.svg                 ← marca: velas ascendentes + flecha de predicción
+├── build.mjs                ← ensambla las dos páginas
+├── src/
+│   ├── plantilla.html       ← esqueleto del panel
+│   ├── acceso-plantilla.html← esqueleto del acceso
+│   ├── estilos.css          ← temas oscuro/claro, maqueta y formularios
+│   ├── panel.js             ← indicadores, estrategias, niveles, motor, datos y pares
+│   ├── grafico.js           ← tipos, indicadores de la vista, dibujos, alertas y geometría
+│   ├── backtest.js          ← motor de backtest
+│   ├── noticias.js          ← feed de noticias, limpieza, selección y caché
+│   ├── cuenta.js            ← cuentas, sesión y suscripción
+│   ├── dibujo.js            ← canvas del precio, osciladores, dibujos y puntero
+│   ├── educacion.js         ← contenido de la sección Educación (datos y fichas)
+│   ├── interfaz.js          ← estado, vistas, acciones y eventos
+│   ├── automatico.js        ← lógica del panel del bot automático
+│   ├── automatico.css       ← estilos propios del panel automático
+│   └── acceso.js            ← lógica de las tres pestañas
+├── auditoria/
+│   ├── auditar-predictor.mjs← 190 pruebas del panel
+│   ├── auditar-paginas.mjs  ← 21 pruebas de landing, acceso y manual
+│   ├── auditar-automatico.mjs ← 40 pruebas del panel automático (DOM simulado)
+│   ├── humo-navegador.mjs   ← 28 comprobaciones en Chrome real
+│   ├── humo-grafico.mjs     ← 19 comprobaciones del gráfico en Chrome real
+│   └── humo-educacion.mjs   ← 19 comprobaciones de Educación en Chrome real
+└── capturas/
+    ├── capturar.mjs         ← capturas con Chrome headless + CDP
+    └── *.png
+```
+
+```powershell
+node build.mjs
+```
+
+## 8. Puerta de calidad
+
+```powershell
+node build.mjs
+node auditoria/auditar-predictor.mjs   # 190/190
+node auditoria/auditar-paginas.mjs     # 21/21
+node auditoria/auditar-automatico.mjs  # 40/40 (sin navegador)
+node auditoria/humo-navegador.mjs      # 28/28 en Chrome real
+node auditoria/humo-grafico.mjs        # 19/19 en Chrome real (sin red)
+node auditoria/humo-educacion.mjs      # 19/19 en Chrome real
+```
+
+La auditoría del panel ejecuta el `<script>` en un contexto aislado y comprueba
+indicadores contra fixtures, las cuatro estrategias, TP/SL, el motor (incluido
+el determinismo), el formato es-VE, el almacén, las cuentas (PBKDF2, sesión,
+recuperación, planes), el backtest (objetivo, stop, costes, tiempo, métricas), el
+feed de noticias (URL, limpieza, fechas, selección, respaldo, caché y vistas), el
+**gráfico** (pares, doce marcos, Heikin Ashi, MACD, estocástico, VWAP, geometría,
+dibujos, Fibonacci, alertas, captura y persistencia), la **Educación** (16 patrones
+de velas, 11 patrones gráficos, control de riesgo, estrategias, pestañas, fichas y
+bloqueo de copia/impresión) y el arranque completo sobre un DOM simulado, incluido
+el dibujo en canvas.
+
+La de páginas revisa estructura, enlaces, precios, avisos legales, recursos
+locales, que `?modo=registro` abra de verdad la pestaña de registro y que el
+manual exista, esté completo, no cargue nada remoto y enlace las tres páginas.
+
+Además se ejecuta un humo real en Chrome (28 comprobaciones): landing → registro
+→ panel → noticias del día → backtest → salir → entrar → recuperación → vencer
+→ muro → activar → manual. El humo del gráfico (19 comprobaciones, sin red) abre
+el modo demostración y comprueba la barra, los tipos, los osciladores, un dibujo
+hecho con dos clics, el paneo, la rueda, el formulario de alertas y la captura.
+El humo de la Educación (19 comprobaciones) abre el panel, cambia las cuatro
+pestañas, comprueba los 16 y 11 patrones, la tabla de riesgo, las estrategias, el
+bloqueo de copia y menú contextual y la ocultación al imprimir.
+
+## 9. Capturas
+
+En `capturas/`, tomadas con Chrome headless vía CDP y 0 errores de consola:
+
+- `landing.png` y `landing-movil.png` — la landing;
+- `acceso.png` — registro abierto desde el CTA;
+- `panel.png` — panel con cuenta y datos reales (sin el área de API);
+- `grafico-profesional.png` — Heikin Ashi, medias, RSI, tendencia dibujada y alerta;
+- `educacion.png` — la sección Educación con sus cuatro pestañas y los patrones de velas;
+- `noticias.png` — las tres noticias del día con fuente, hora y autor;
+- `panel-completo.png` — página completa con el backtest corrido;
+- `backtest.png` — tabla y curva de capital;
+- `muro.png` — muro de planes al vencer;
+- `claro.png`, `movil.png`, `demo.png` — tema claro, móvil y modo sin red.
+
+## 10. Límites conocidos
+
+| Límite | Efecto |
+|---|---|
+| Cuenta local | Vive en el navegador; no viaja entre equipos ni se recupera sin la pregunta secreta |
+| Cobro simulado | No hay pasarela: activar no cobra. Conectar Stripe/MercadoPago es trabajo pendiente |
+| Necesita internet | Sin red avisa y ofrece modo demostración con velas sintéticas y los titulares guardados |
+| Bloqueo geográfico | Si Binance responde 451, se usa el mismo aviso |
+| Noticias | Dependen del feed de CriptoNoticias y del puente rss2json; con el feed caído se usan los titulares guardados |
+| Sin ejecución de órdenes | Es un panel de lectura, a propósito |
+| Dibujos y alertas locales | Viven en `localStorage`; no viajan a otro equipo ni se envían a un exchange |
+| Sin backtesting intradía | Usa velas cerradas del marco elegido, sin datos de tick |
+| No es asesoría financiera | Las reglas técnicas no predicen el mercado |
+
+## 11. Límite legal
+
+Producto propio. La app de AI Studio que sirvió de referencia es del autor y se
+estudió a partir de su export; no se reutilizó su código ni sus dependencias.
+Los datos son públicos (Binance, alternative.me y CriptoNoticias). El nombre, el
+logo, los textos y el diseño son originales.
+
+El **gráfico profesional** se inspiró en funciones estándar de análisis técnico y
+en un enlace público de TradingView con el par `KUCOIN:SOLUSDT`. No se copió
+código, diseño, textos ni marca de TradingView; no hay afiliación, patrocinio ni
+licencia. El enlace solo se usó para identificar funciones y el par de ejemplo; los
+precios siguen viniendo de la API pública de Binance.
+
+## 12. Contenido para Instagram
+
+La carpeta [`videos-instagram/`](videos-instagram/README.md) reúne **3 reels**
+verticales (1080×1920, 30 fps, H.264/AAC) y **3 carruseles** de 7 slides
+(1080×1350) sobre Predictor Cripto y Botsito, con portadas y hojas de contacto.
+Los textos, hashtags, orden y textos alternativos para publicar están en
+[`videos-instagram/PUBLICACION.md`](videos-instagram/PUBLICACION.md).
+
+Es material de marketing: no forma parte del panel ni de sus auditorías. Las
+capturas son reales (sesión de prueba, datos públicos en vivo) y no se modificó
+el producto. Se regenera con los scripts de `videos-instagram/fuente/` (Chrome,
+Node 24 y Python con Pillow/numpy; no hace falta ffmpeg) y se verifica desde
+`videos-instagram/fuente/` con `node verificar-videos.mjs` (3/3) y
+`python verificar-carruseles.py` (21 slides, 3 hojas, 3 portadas).
+

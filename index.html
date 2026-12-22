@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictor Cripto · Señales y backtest para operar con reglas</title>
+<meta name="author" content="Alejandro Carnevali">
+<meta name="description" content="Panel de trading algorítmico con gráfico profesional de 5 tipos, 12 marcos, dibujos, indicadores, alertas, cuatro estrategias, backtest y diario. © 2026 Alejandro Carnevali.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+:root {
+  --fondo: #070b14;
+  --panel: #0d1524;
+  --panel-2: #111c30;
+  --borde: #1c2a44;
+  --texto: #e6edf7;
+  --tenue: #93a6c2;
+  --tenue-2: #64748b;
+  --acento: #22d3ee;
+  --violeta: #a78bfa;
+  --oro: #e3b95a;
+  --sube: #10b981;
+  --baja: #f43f5e;
+  --aviso: #f59e0b;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 520px at 12% -8%, rgba(34, 211, 238, 0.14), transparent 62%),
+    radial-gradient(900px 460px at 92% 4%, rgba(167, 139, 250, 0.12), transparent 65%),
+    var(--fondo);
+  color: var(--texto);
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; line-height: 1.14; letter-spacing: -0.02em; }
+p { margin: 0; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+
+.contenedor { width: min(1140px, 100% - 40px); margin: 0 auto; }
+
+/* ---------------------------------------------------------- cabecera */
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--borde);
+  background: rgba(7, 11, 20, 0.82);
+  backdrop-filter: blur(14px);
+}
+.cabecera .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.marca { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.marca img { width: 38px; height: 38px; }
+.marca strong { font-size: 17px; letter-spacing: -0.01em; }
+.marca span { display: block; font-size: 10.5px; color: var(--tenue-2); letter-spacing: 0.02em; }
+.menu { display: flex; align-items: center; gap: 18px; font-size: 13px; }
+.menu a { color: var(--tenue); text-decoration: none; }
+.menu a:hover { color: var(--texto); }
+.menu a.boton-primario { color: #04121a; }
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--texto);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s, filter 0.15s, border-color 0.15s;
+}
+.boton:hover { transform: translateY(-1px); border-color: rgba(34, 211, 238, 0.5); }
+.boton-primario {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--acento), #7dd3fc 55%, var(--violeta));
+  color: #04121a;
+}
+.boton-primario:hover { filter: brightness(1.06); }
+.boton-grande { padding: 13px 22px; font-size: 15px; }
+
+/* ---------------------------------------------------------- hero */
+.hero { padding: 56px 0 40px; }
+.hero .contenedor { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 99px;
+  background: rgba(34, 211, 238, 0.08);
+  color: var(--acento);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.punto-vivo { width: 7px; height: 7px; border-radius: 50%; background: var(--sube); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.16); }
+.hero h1 { margin: 18px 0 14px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 800; }
+.hero h1 em { font-style: normal; background: linear-gradient(100deg, var(--acento), var(--violeta)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.entrada { max-width: 52ch; font-size: 16.5px; color: var(--tenue); }
+.acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.letra-pequena { margin-top: 12px; font-size: 11.5px; color: var(--tenue-2); }
+.captura {
+  position: relative;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  background: var(--panel);
+}
+.captura img { width: 100%; height: auto; }
+.captura::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 60%, rgba(7, 11, 20, 0.55));
+}
+
+/* ---------------------------------------------------------- cifras */
+.cifras { border-block: 1px solid var(--borde); background: rgba(13, 21, 36, 0.6); }
+.cifras .contenedor { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 18px 0; text-align: center; }
+.cifra strong { display: block; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.cifra span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tenue-2); }
+
+/* ---------------------------------------------------------- secciones */
+section { padding: 64px 0; }
+.encabezado { max-width: 640px; margin-bottom: 30px; }
+.encabezado h2 { margin: 10px 0 10px; font-size: clamp(25px, 3vw, 34px); font-weight: 780; }
+.encabezado p { color: var(--tenue); font-size: 15px; }
+.etiqueta {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--acento);
+}
+
+.rejilla { display: grid; gap: 14px; }
+.rejilla-3 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.tarjeta {
+  padding: 20px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.tarjeta h3 { margin-bottom: 8px; font-size: 16px; }
+.tarjeta p { font-size: 13.5px; color: var(--tenue); }
+.icono {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(34, 211, 238, 0.1);
+  color: var(--acento);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.pasos { counter-reset: paso; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.paso { position: relative; padding: 20px 20px 20px 58px; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+.paso::before {
+  counter-increment: paso;
+  content: counter(paso);
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(167, 139, 250, 0.14);
+  color: var(--violeta);
+  font-size: 12px;
+  font-weight: 800;
+}
+.paso h3 { font-size: 15px; margin-bottom: 6px; }
+.paso p { font-size: 13px; color: var(--tenue); }
+
+/* ---------------------------------------------------------- precios */
+.precios { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; align-items: stretch; }
+.precio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.precio.destacado {
+  border-color: rgba(34, 211, 238, 0.55);
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.1), transparent 55%), var(--panel);
+  box-shadow: 0 20px 50px rgba(34, 211, 238, 0.08);
+}
+.precio-nombre { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
+.precio-valor { font-size: 38px; font-weight: 800; letter-spacing: -0.03em; }
+.precio-valor small { font-size: 12px; font-weight: 600; color: var(--tenue-2); }
+.precio p { font-size: 13px; color: var(--tenue); }
+.lista { display: flex; flex-direction: column; gap: 7px; margin: 6px 0 14px; padding: 0; list-style: none; font-size: 13px; color: var(--tenue); }
+.lista li::before { content: "✓"; margin-right: 7px; color: var(--sube); font-weight: 800; }
+.precio .boton { margin-top: auto; }
+.sello { align-self: flex-start; padding: 3px 8px; border-radius: 99px; background: rgba(227, 185, 90, 0.16); color: var(--oro); font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---------------------------------------------------------- preguntas */
+.preguntas { display: grid; gap: 10px; }
+details {
+  padding: 14px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--panel);
+}
+summary { cursor: pointer; font-weight: 650; font-size: 14.5px; }
+summary::marker { color: var(--acento); }
+details p { margin-top: 8px; font-size: 13.5px; color: var(--tenue); }
+
+/* ---------------------------------------------------------- cierre */
+.cierre {
+  padding: 34px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 20px;
+  background:
+    radial-gradient(700px 240px at 15% 0%, rgba(34, 211, 238, 0.16), transparent 70%),
+    radial-gradient(600px 220px at 90% 20%, rgba(167, 139, 250, 0.14), transparent 70%),
+    var(--panel);
+  text-align: center;
+}
+.cierre h2 { font-size: clamp(24px, 3vw, 32px); margin-bottom: 10px; }
+.cierre p { color: var(--tenue); max-width: 56ch; margin: 0 auto 22px; }
+
+/* ---------------------------------------------------------- pie */
+.pie { padding: 28px 0 40px; border-top: 1px solid var(--borde); font-size: 12px; color: var(--tenue-2); }
+.pie .contenedor { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+.pie a { color: var(--tenue-2); text-decoration: none; margin-left: 14px; }
+.pie a:hover { color: var(--texto); }
+.aviso-legal { margin-top: 10px; font-size: 10.5px; line-height: 1.6; color: var(--tenue-2); max-width: 78ch; }
+
+/* ---------------------------------------------------------- telegram */
+.tg-flotante {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: #229ed9;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+.tg-flotante:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45); color: #fff; }
+.tg-flotante:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+.tg-flotante svg { flex: none; }
+.tg-cierre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 14px auto 0;
+  color: var(--acento);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tg-cierre:hover { text-decoration: underline; }
+.tg-pie { display: inline-flex; align-items: center; gap: 6px; }
+.tg-pie svg { flex: none; }
+@media (max-width: 720px) {
+  .tg-flotante { right: 12px; bottom: 12px; padding: 12px; border-radius: 50%; }
+  .tg-flotante .tg-texto { display: none; }
+}
+
+@media (max-width: 900px) {
+  .hero .contenedor { grid-template-columns: 1fr; gap: 26px; }
+  .cifras .contenedor { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .menu a:not(.boton) { display: none; }
+  section { padding: 44px 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="cabecera">
+  <div class="contenedor">
+    <a class="marca" href="index.html">
+      <img src="logo.svg" width="38" height="38" alt="">
+      <span><strong>Predictor Cripto</strong><span>Panel de estrategias · velas de Binance</span></span>
+    </a>
+    <nav class="menu" aria-label="Principal">
+      <a href="#estrategias">Estrategias</a>
+      <a href="#backtest">Backtest</a>
+      <a href="automatico.html">Bot automático</a>
+      <a href="#precios">Precios</a>
+      <a href="manual.html">Manual</a>
+      <a href="acceso.html">Entrar</a>
+      <a class="boton boton-primario" href="acceso.html?modo=registro">Crear cuenta</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="contenedor">
+      <div>
+        <span class="pildora"><span class="punto-vivo"></span> Datos de Binance en vivo</span>
+        <h1>Opera con <em>reglas</em>, no con corazonadas.</h1>
+        <p class="entrada">Cuatro estrategias técnicas sobre velas de Binance, un <strong>gráfico profesional</strong> con dibujos,
+        indicadores, osciladores y alertas, señales con toma y límite, backtest con comisiones y un motor que te
+        explica <strong>por qué</strong> lee el mercado como lo lee.</p>
+        <div class="acciones">
+          <a class="boton boton-primario boton-grande" href="acceso.html?modo=registro">Empezar 14 días gratis</a>
+          <a class="boton boton-grande" href="acceso.html">Ya tengo cuenta</a>
+        </div>
+        <p class="letra-pequena">Sin tarjeta · la prueba incluye el panel completo · el panel no envía órdenes: el bot automático es opcional y solo actúa cuando lo enciendes</p>
+      </div>
+      <figure class="captura" style="margin:0">
+        <img src="capturas/panel.png" width="1582" height="998" alt="Panel de Predictor Cripto con el gráfico profesional de SOL/USDT, indicadores, señales y alertas">
+      </figure>
+    </div>
+  </section>
+
+  <div class="cifras">
+    <div class="contenedor">
+      <div class="cifra"><strong>20</strong><span>pares USDT</span></div>
+      <div class="cifra"><strong>12</strong><span>marcos temporales</span></div>
+      <div class="cifra"><strong>5</strong><span>tipos de gráfico</span></div>
+      <div class="cifra"><strong>1000</strong><span>velas por backtest</span></div>
+    </div>
+  </div>
+
+  <section id="estrategias">
+    <div class="contenedor">
+      <div class="encabezado">
+        <span class="etiqueta">Qué hay dentro</span>
+        <h2>Un panel, no una bola de cristal</h2>
+        <p>Cada señal nace de una regla escrita, con sus parámetros a la vista. Si la regla no se cumple, no hay señal.</p>
+      </div>
+
+      <div class="rejilla rejilla-3">
+        <article class="tarjeta">
+          <div class="icono">▦</div>
+          <h3>Gráfico profesional</h3>
+          <p>Velas, barras, línea, área y Heikin Ashi; doce marcos de un minuto a un mes; zoom, paneo, cruz con OHLC, escala logarítmica y pantalla completa. Indicadores SMA, EMA, Bollinger y VWAP, más RSI, MACD, estocástico, ATR y volumen.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">◎</div>
+          <h3>Dibujos y alertas</h3>
+          <p>Líneas, rectángulos, Fibonacci y medición de distancia sobre el precio. Alertas de precio o RSI que se disparan al cruzar un nivel y se guardan en el navegador, sin enviar nada fuera del panel.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">λ</div>
+          <h3>Cuatro estrategias</h3>
+          <p>Bandas de Bollinger con RSI, cruce de EMA, momentum de tres velas y BB + RSI de doble filtro. Las longitudes y umbrales se ajustan con controles.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">◈</div>
+          <h3>Motor explicable</h3>
+          <p>Ocho factores —tendencia de 1 h y 4 h, RSI, bandas, volumen, volatilidad y miedo/codicia— se suman en una lectura con motivos numéricos.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">↗</div>
+          <h3>Backtest de verdad</h3>
+          <p>Entrada en la apertura siguiente a la señal, salida por objetivo, stop, señal contraria o tiempo. Comisión y deslizamiento incluidos.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">⚖</div>
+          <h3>Riesgo primero</h3>
+          <p>Toma de ganancias y límite de pérdida en porcentaje, calculados sobre el precio de entrada. Modo espejo para operar también en corto.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">✎</div>
+          <h3>Diario de operaciones</h3>
+          <p>Guarda cada lectura con su confianza, su entrada y sus niveles. El historial sobrevive a la recarga y se puede borrar por fila.</p>
+        </article>
+        <article class="tarjeta">
+          <div class="icono">✉</div>
+          <h3>Noticias del día</h3>
+          <p>El panel trae las tres noticias cripto principales de hoy desde el feed público de CriptoNoticias, con su hora, su fuente y el enlace a la nota completa.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="backtest">
+    <div class="contenedor">
+      <div class="encabezado">
+        <span class="etiqueta">Cómo funciona</span>
+        <h2>Tres pasos entre la idea y la decisión</h2>
+        <p>Sin cuenta de broker, sin descargas, sin instalar nada. Abres el panel y trabajas.</p>
+      </div>
+
+      <div class="pasos">
+        <div class="paso">
+          <h3>Elige mercado y marco</h3>
+          <p>Veinte pares contra USDT y doce marcos, de un minuto a un mes. La cinta se actualiza por WebSocket, las velas cerradas llegan por REST y puedes añadir pares como SOL/USDT o KUCOIN:SOLUSDT.</p>
+        </div>
+        <div class="paso">
+          <h3>Ajusta la regla y el gráfico</h3>
+          <p>Mueve las longitudes, el RSI y las bandas, cambia el tipo de gráfico, enciende indicadores y dibuja tus niveles. El gráfico y las señales se recalculan al instante, con el motivo escrito de cada disparo.</p>
+        </div>
+        <div class="paso">
+          <h3>Mide antes de arriesgar</h3>
+          <p>Corre el backtest sobre mil velas, compara las cuatro estrategias y mira acierto, factor de beneficio y caída máxima.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="automatico">
+    <div class="contenedor">
+      <div class="encabezado">
+        <span class="etiqueta">Nuevo · Bot automático</span>
+        <h2>El panel te dice qué ve el mercado. El bot lo ejecuta.</h2>
+        <p>El mismo motor de las cuatro estrategias, ahora con un panel propio para
+        encenderlo, apagarlo y verlo trabajar. Viene apagado y en simulación: no
+        mueve dinero hasta que tú lo decidas, tres veces.</p>
+      </div>
+
+      <div class="pasos">
+        <div class="paso">
+          <h3>1 · Elige el bot</h3>
+          <p>Cinco bots ya configurados, uno por estrategia y marco temporal. Cada uno
+          trae su propio límite por operación y su límite de pérdida diaria. No hay
+          que escribir una línea de código.</p>
+        </div>
+        <div class="paso">
+          <h3>2 · Míralo en el pasado</h3>
+          <p>Un botón y tienes la simulación sobre mil velas reales de Binance: capital
+          final, peor caída, aciertos y las últimas operaciones una por una. Con
+          comisiones incluidas, no maquillado.</p>
+        </div>
+        <div class="paso">
+          <h3>3 · Enciéndelo con red</h3>
+          <p>Empieza en simulación con precios reales. Si te convence, el modo real pide
+          tres llaves distintas y deja un stop de protección en el exchange, un freno
+          de emergencia y un historial que no se puede editar.</p>
+        </div>
+      </div>
+
+      <div class="acciones" style="justify-content:center;margin-top:8px">
+        <a class="boton boton-primario boton-grande" href="automatico.html">Abrir el panel del bot</a>
+        <a class="boton boton-grande" href="manual.html">Leer cómo funciona</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="precios">
+    <div class="contenedor">
+      <div class="encabezado">
+        <span class="etiqueta">Precios</span>
+        <h2>Empieza gratis, sube cuando te sirva</h2>
+        <p>La prueba incluye el panel completo durante 14 días. Después eliges; tus datos se quedan donde están.</p>
+      </div>
+
+      <div class="precios">
+        <article class="precio">
+          <span class="precio-nombre">Prueba</span>
+          <div class="precio-valor">US$ 0 <small>/ 14 días</small></div>
+          <p>Para ver si el panel encaja contigo.</p>
+          <ul class="lista">
+            <li>Las cuatro estrategias</li>
+            <li>Gráfico profesional con dibujos</li>
+            <li>Backtest de 500 velas</li>
+            <li>Diario de operaciones</li>
+          </ul>
+          <a class="boton" href="acceso.html?modo=registro">Crear cuenta</a>
+        </article>
+
+        <article class="precio">
+          <span class="precio-nombre">Básico</span>
+          <div class="precio-valor">US$ 19 <small>/ 30 días</small></div>
+          <p>Para quien opera todos los días.</p>
+          <ul class="lista">
+            <li>Todo lo de la prueba</li>
+            <li>Backtest de 1000 velas</li>
+            <li>Comparación de estrategias</li>
+            <li>Historial de señales completo</li>
+          </ul>
+          <a class="boton" href="acceso.html?modo=registro">Empezar</a>
+        </article>
+
+        <article class="precio destacado">
+          <span class="sello">Más elegido</span>
+          <span class="precio-nombre">Pro</span>
+          <div class="precio-valor">US$ 49 <small>/ 30 días</small></div>
+          <p>Para seguir varios mercados a la vez.</p>
+          <ul class="lista">
+            <li>Todo lo del Básico</li>
+            <li>Los 20 pares, 12 marcos y el gráfico completo</li>
+            <li>Motor multi-marco (1 h y 4 h)</li>
+            <li>Exportación del diario y soporte</li>
+          </ul>
+          <a class="boton boton-primario" href="acceso.html?modo=registro">Empezar</a>
+        </article>
+      </div>
+      <p class="letra-pequena" style="margin-top:14px">Precios de referencia en dólares. La activación dentro del producto es de demostración: no hay pasarela de pago conectada todavía.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="contenedor">
+      <div class="encabezado">
+        <span class="etiqueta">Preguntas</span>
+        <h2>Lo que conviene saber antes</h2>
+      </div>
+      <div class="preguntas">
+        <details>
+          <summary>¿El panel compra y vende por mí?</summary>
+          <p>No. Es un panel de lectura: calcula señales y niveles, pero no envía órdenes. Tampoco pide claves de exchange ni se conecta a tu cuenta: solo usa datos públicos de mercado.</p>
+        </details>
+        <details>
+          <summary>¿El gráfico es de TradingView?</summary>
+          <p>No. Es un gráfico propio, hecho con canvas y JavaScript de este producto. Las funciones se inspiraron en las de un gráfico profesional y en un enlace público con el par KUCOIN:SOLUSDT, pero no se copió código, diseño ni marca, y no existe afiliación con TradingView. Los precios siguen viniendo de Binance.</p>
+        </details>
+        <details>
+          <summary>¿De dónde salen los datos?</summary>
+          <p>De la API pública de Binance: velas por REST y precios por WebSocket. El índice de miedo y codicia viene de alternative.me y las noticias del día, del feed público de CriptoNoticias. Sin red, el panel ofrece un modo de demostración con velas sintéticas marcadas y conserva los últimos titulares guardados.</p>
+        </details>
+        <details>
+          <summary>¿Dónde se guarda mi cuenta?</summary>
+          <p>En este navegador, con la clave cifrada mediante PBKDF2-SHA256. No hay servidor: si cambias de equipo, la cuenta no viaja. La sesión dura 12 horas.</p>
+        </details>
+        <details>
+          <summary>¿Esto es asesoría financiera?</summary>
+          <p>No. Las estrategias son reglas técnicas conocidas y el backtest muestra el pasado, que no garantiza el futuro. Opera con dinero que puedas permitirte perder.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="contenedor">
+      <div class="cierre">
+        <h2>Tu próxima operación empieza con una regla</h2>
+        <p>Crea la cuenta, mira el panel con datos reales y corre tu primer backtest en menos de un minuto.</p>
+        <a class="boton boton-primario boton-grande" href="acceso.html?modo=registro">Empezar 14 días gratis</a>
+        <a class="tg-cierre" href="https://t.me/AlejandroCarnevaliCriptoTrading" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          ¿Dudas? Escríbeme por Telegram
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="pie">
+  <div class="contenedor">
+    <div>
+      © 2026 Alejandro Carnevali · Todos los derechos reservados
+      <div class="aviso-legal">Datos públicos de Binance, alternative.me y CriptoNoticias. Gráfico y herramientas propios, sin afiliación con TradingView. No es asesoría financiera ni una oferta de inversión. El trading con apalancamiento puede ocasionar pérdidas superiores al capital.</div>
+    </div>
+    <div>
+      <a href="index.html">Inicio</a>
+      <a href="manual.html">Manual</a>
+      <a href="acceso.html">Entrar</a>
+      <a href="terminos.html">Términos</a>
+      <a href="terminos-automatico.html">Términos del bot</a>
+      <a href="predictor.html">Panel</a>
+      <a href="automatico.html">Bot automático</a>
+      <a class="tg-pie" href="https://t.me/AlejandroCarnevaliCriptoTrading" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Telegram
+      </a>
+    </div>
+  </div>
+</footer>
+
+<a class="tg-flotante" href="https://t.me/AlejandroCarnevaliCriptoTrading" target="_blank" rel="noopener noreferrer" aria-label="Escríbeme por Telegram">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+  <span class="tg-texto">Escríbeme por Telegram</span>
+</a>
+
+</body>
+</html>

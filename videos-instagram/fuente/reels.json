@@ -1,0 +1,149 @@
+{
+  "formato": { "ancho": 1080, "alto": 1920, "cuadrosPorSegundo": 30 },
+  "reels": [
+    {
+      "id": 1,
+      "slug": "botsito",
+      "titulo": "Botsito lee el mercado por ti",
+      "acento": "#22d3ee",
+      "acento2": "#a78bfa",
+      "audioOffset": 4,
+      "portadaT": 2.4,
+      "escenas": [
+        {
+          "dur": 4.2,
+          "kicker": "ASISTENTE CON IA",
+          "titulo": "El mercado te habla.\nBotsito te *explica* por qué.",
+          "subtitulo": "Lee tres marcos, pondera lo que ve y te da una indicación con niveles.",
+          "imagen": "assets/panel-vista.png",
+          "pills": ["3 marcos", "5 componentes", "Niveles claros"]
+        },
+        {
+          "dur": 6.0,
+          "kicker": "PREGÚNTALE",
+          "titulo": "«¿Compro BTC?»\n*Él te responde.*",
+          "subtitulo": "Con la fuerza, la tendencia y los niveles calculados. Si no hay ventaja, te dice esperar.",
+          "imagen": "assets/botsito-chat.png",
+          "pills": ["¿Compro BTC?", "Fuerza 98/100", "Stop y objetivo"]
+        },
+        {
+          "dur": 5.8,
+          "kicker": "CADA 5 MINUTOS",
+          "titulo": "Sus *10 mejores*\noportunidades.",
+          "subtitulo": "Recorre los 20 pares, los ordena por fuerza y muestra señales de compra o de venta.",
+          "imagen": "assets/senales-top5.png",
+          "pills": ["20 pares", "Cada 5 minutos", "Comprar o vender"]
+        },
+        {
+          "tipo": "cierre",
+          "dur": 4.2,
+          "titulo": "Botsito lee el mercado.\n*Tú decides.*",
+          "subtitulo": "Predictor Cripto · 14 días gratis · @AlejandroCarnevaliCriptoTrading",
+          "pills": ["No es asesoría financiera", "Datos públicos de Binance", "Escríbeme por Telegram"],
+          "cta": "Escríbeme por Telegram"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "panel-con-reglas",
+      "titulo": "Tu panel con reglas",
+      "acento": "#10b981",
+      "acento2": "#22d3ee",
+      "audioOffset": 26,
+      "portadaT": 2.4,
+      "escenas": [
+        {
+          "dur": 4.4,
+          "kicker": "PREDICTOR CRIPTO",
+          "titulo": "¿Operas con reglas\no con *corazonadas*?",
+          "subtitulo": "Gráfico profesional, cuatro estrategias y backtest con comisiones.",
+          "imagen": "assets/panel-vista.png",
+          "pills": ["4 estrategias", "12 marcos", "20 pares"]
+        },
+        {
+          "dur": 5.8,
+          "kicker": "GRÁFICO PROFESIONAL",
+          "titulo": "Velas, indicadores,\ndibujos y *alertas*.",
+          "subtitulo": "5 tipos de gráfico, osciladores, medición, zoom y temas claro y oscuro.",
+          "imagen": "assets/grafico.png",
+          "pills": ["5 tipos", "12 marcos", "Alertas"]
+        },
+        {
+          "dur": 5.8,
+          "kicker": "BACKTEST",
+          "titulo": "Prueba la idea\nantes de *arriesgar*.",
+          "subtitulo": "Simulación sobre 1000 velas con comisiones y deslizamiento; el pasado no garantiza el futuro.",
+          "imagen": "assets/backtest.png",
+          "pills": ["1000 velas", "Comisiones", "Sin look-ahead"]
+        },
+        {
+          "tipo": "cierre",
+          "dur": 4.0,
+          "titulo": "Tu próxima operación\nempieza con una *regla*.",
+          "subtitulo": "Predictor Cripto · 14 días gratis · @AlejandroCarnevaliCriptoTrading",
+          "pills": ["Sin claves", "Datos en vivo", "Tú decides"],
+          "cta": "Escríbeme por Telegram"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "lo-que-no-hace",
+      "titulo": "3 cosas que este panel no hace",
+      "acento": "#e3b95a",
+      "acento2": "#22d3ee",
+      "audioOffset": 48,
+      "portadaT": 2.4,
+      "escenas": [
+        {
+          "dur": 4.2,
+          "kicker": "TRANSPARENCIA",
+          "titulo": "3 cosas que este panel\n*no hace*.",
+          "subtitulo": "Y por qué eso importa cuando se trata de tu dinero.",
+          "imagen": "assets/panel-vista.png",
+          "pills": ["Sin claves", "Sin órdenes automáticas", "Sin promesas"]
+        },
+        {
+          "dur": 5.4,
+          "kicker": "1 · TUS CLAVES",
+          "titulo": "No te pide claves\nde *exchange*.",
+          "subtitulo": "El panel lee datos públicos de Binance. El bot automático es opcional y sus claves se quedan en tu equipo.",
+          "imagen": "assets/grafico.png",
+          "pills": ["Datos públicos", "Bot opcional", "Tus claves, tu equipo"]
+        },
+        {
+          "dur": 5.4,
+          "kicker": "2 · TUS ÓRDENES",
+          "titulo": "No envía órdenes\n*por su cuenta*.",
+          "subtitulo": "El panel analiza; tú decides. El bot solo actúa cuando lo enciendes, con tres candados para operar en real.",
+          "imagen": "assets/alertas.png",
+          "pills": ["Tú decides", "Bot opcional", "Tres candados"]
+        },
+        {
+          "dur": 5.6,
+          "kicker": "3 · TUS EXPECTATIVAS",
+          "titulo": "No te promete\nganar dinero.",
+          "subtitulo": "Backtest y señales no garantizan resultados. No es asesoría financiera. Opera con dinero que puedas perder.",
+          "imagen": "assets/backtest.png",
+          "pills": ["Riesgo", "No es asesoría", "El pasado no garantiza"]
+        },
+        {
+          "tipo": "cierre",
+          "dur": 4.0,
+          "titulo": "Reglas claras,\n*decisiones tuyas*.",
+          "subtitulo": "Predictor Cripto · 14 días gratis · @AlejandroCarnevaliCriptoTrading",
+          "pills": ["Datos en vivo", "Sin claves", "Tú decides"],
+          "cta": "Escríbeme por Telegram"
+        }
+      ]
+    }
+  ],
+  "cierre": {
+    "kicker": "PREDICTOR CRIPTO",
+    "titulo": "Empieza con una regla.\n*14 días gratis.*",
+    "subtitulo": "Predictor Cripto · @AlejandroCarnevaliCriptoTrading",
+    "pills": ["Datos en vivo", "Sin claves", "Tú decides"],
+    "cta": "Escríbeme por Telegram"
+  }
+}

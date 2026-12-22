@@ -1,0 +1,31 @@
+# Proyecto histórico con su propio repositorio Git y entorno Python
+Botsito/
+
+# Secretos y configuración local
+.env
+.env.*
+*.pem
+*.key
+*.secret
+
+# Bases de datos locales
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Dependencias y temporales
+node_modules/
+.npm-cache/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.cache/
+*.log
+*.tmp
+.vercel/
+
+# Sistema
+Thumbs.db
+.DS_Store

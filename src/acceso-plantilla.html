@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es" class="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar · Predictor Cripto</title>
+<meta name="author" content="Alejandro Carnevali">
+<meta name="description" content="Acceso y registro de Predictor Cripto. © 2026 Alejandro Carnevali.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+__ESTILOS__
+</style>
+</head>
+<body class="acceso-pagina">
+<div class="acceso-caja">
+
+  <div class="acceso-marca">
+    __LOGO__
+    <div>
+      <h1>Predictor Cripto</h1>
+      <p>Panel de estrategias · velas de Binance</p>
+    </div>
+  </div>
+
+  <div class="acceso-tarjeta">
+    <div class="pestanas" role="tablist">
+      <button type="button" data-modo="ingresar" aria-pressed="true">Entrar</button>
+      <button type="button" data-modo="registrar" aria-pressed="false">Crear cuenta</button>
+    </div>
+
+    <form class="formulario" id="f-ingresar" data-form="ingresar" novalidate>
+      <label>Correo
+        <input class="campo" name="correo" type="email" autocomplete="email" placeholder="tu@correo.com">
+      </label>
+      <label>Clave
+        <input class="campo" name="clave" type="password" autocomplete="current-password" placeholder="Tu clave">
+      </label>
+      <button class="boton boton-primario" type="submit">Entrar al panel</button>
+      <p class="ayuda">La sesión dura 12 horas y vive en esta pestaña.</p>
+    </form>
+
+    <form class="formulario" id="f-registrar" data-form="registrar" hidden novalidate>
+      <label>Nombre
+        <input class="campo" name="nombre" autocomplete="name" placeholder="Cómo te llamas">
+      </label>
+      <label>Correo
+        <input class="campo" name="correo" type="email" autocomplete="email" placeholder="tu@correo.com">
+      </label>
+      <label>Clave (8 o más, con letra y número)
+        <input class="campo" name="clave" type="password" autocomplete="new-password">
+      </label>
+      <label>Repetir la clave
+        <input class="campo" name="repetida" type="password" autocomplete="new-password">
+      </label>
+      <label>Pregunta de recuperación
+        <select class="campo" name="pregunta">
+          <option>¿Nombre de tu primera mascota?</option>
+          <option>¿Ciudad donde naciste?</option>
+          <option>¿Nombre de tu primer colegio?</option>
+          <option>¿Comida que más te gusta?</option>
+        </select>
+      </label>
+      <label>Respuesta
+        <input class="campo" name="respuesta" autocomplete="off">
+      </label>
+      <button class="boton boton-primario" type="submit">Crear cuenta y entrar</button>
+      <p class="ayuda">Incluye 14 días de prueba. Sin tarjeta ni cobro.</p>
+    </form>
+
+    <form class="formulario" id="f-recuperar" data-form="recuperar" hidden novalidate>
+      <label>Correo de la cuenta
+        <input class="campo" name="correo" type="email" autocomplete="email">
+      </label>
+      <p class="ayuda" id="pregunta-mostrada" hidden></p>
+      <label>Respuesta
+        <input class="campo" name="respuesta" autocomplete="off">
+      </label>
+      <label>Clave nueva
+        <input class="campo" name="clave" type="password" autocomplete="new-password">
+      </label>
+      <button class="boton boton-primario" type="submit">Cambiar la clave</button>
+    </form>
+
+    <div id="mensaje" class="mensaje" hidden></div>
+
+    <p class="ayuda" style="margin-top:12px">
+      <a class="enlace" href="#" id="ir-recuperar">Olvidé mi clave</a> ·
+      <a class="enlace" href="index.html">Volver al inicio</a>
+    </p>
+  </div>
+
+  <p class="acceso-pie">© 2026 Alejandro Carnevali · Todos los derechos reservados<br>
+  La cuenta se guarda en este navegador. No hay servidor ni cobro real.</p>
+</div>
+
+<script>
+__LOGICA__
+</script>
+</body>
+</html>

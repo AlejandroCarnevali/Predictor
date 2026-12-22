@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es" class="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predictor Cripto · Panel de estrategias</title>
+<meta name="author" content="Alejandro Carnevali">
+<meta name="description" content="Panel de trading algorítmico: velas de Binance, cuatro estrategias técnicas, noticias cripto del día, señales con TP/SL y diario de operaciones. © 2026 Alejandro Carnevali.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+__ESTILOS__
+</style>
+</head>
+<body>
+<div class="marco" id="app">
+
+  <header class="cabecera">
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 48 48" role="img" aria-label="Predictor Cripto">
+        <defs>
+          <linearGradient id="marca" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/>
+          </linearGradient>
+        </defs>
+        <rect x="2.6" y="2.6" width="42.8" height="42.8" rx="13" fill="#0b1322" stroke="url(#marca)" stroke-width="2.1"/>
+        <g stroke="url(#marca)" stroke-width="2.1" stroke-linecap="round">
+          <path d="M14.5 34.5V25"/><path d="M23.5 32V20"/><path d="M32.5 28.5V14.5"/>
+        </g>
+        <g fill="url(#marca)">
+          <rect x="11.9" y="26.6" width="5.2" height="5.6" rx="1.2"/>
+          <rect x="20.9" y="22.4" width="5.2" height="7.4" rx="1.2"/>
+          <rect x="29.9" y="17" width="5.2" height="8.6" rx="1.2"/>
+        </g>
+        <path d="M12.5 21.2c6.2-2.1 11.8-4.9 17.6-9.4" stroke="#e3b95a" stroke-width="1.9" stroke-dasharray="2.4 3" fill="none" stroke-linecap="round"/>
+        <path d="M26.4 10.4l4.6-.9.8 4.6" fill="none" stroke="#e3b95a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="35.4" cy="34.6" r="2.6" fill="none" stroke="url(#marca)" stroke-width="1.4" opacity="0.75"/>
+      </svg>
+      <div class="marca-texto">
+        <h1>Predictor Cripto</h1>
+        <p>Panel de estrategias · velas de Binance</p>
+      </div>
+    </div>
+
+    <div class="mandos">
+      <div id="insignia-rsi"></div>
+      <div id="medidor-miedo"></div>
+      <div class="grupo-marcos" id="marcos" role="group" aria-label="Marco temporal"></div>
+      <button type="button" class="boton-icono" data-accion="refrescar" title="Volver a pedir las velas">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="boton-icono" data-accion="tema" title="Cambiar entre tema oscuro y claro" id="boton-tema">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div id="cuenta" class="cuenta"></div>
+    </div>
+  </header>
+
+  <div class="franja-pares">
+    <form class="buscador-pares" id="form-buscar-par" autocomplete="off">
+      <input id="buscar-par" class="campo" type="search" data-campo="buscar-par" placeholder="Buscar par: SOL/USDT, KUCOIN:SOLUSDT, BTCUSDT…" aria-label="Buscar par">
+      <button type="submit" class="boton-mini" data-accion="agregar-par">Ver par</button>
+      <button type="button" class="boton-mini" data-accion="filtro-cinta" data-filtro="todos" aria-pressed="true">Todos</button>
+      <button type="button" class="boton-mini" data-accion="filtro-cinta" data-filtro="favoritos" aria-pressed="false">★ Favoritos</button>
+    </form>
+    <a class="boton-mini enlace-educacion" href="#panel-educacion" title="Ir a la sección de Educación">Educación</a>
+    <span class="fuente-pares">Precios públicos de Binance · el símbolo KUCOIN:SOLUSDT se lee como SOL/USDT</span>
+  </div>
+  <nav class="cinta" id="cinta" aria-label="Pares disponibles"></nav>
+
+  <main class="rejilla">
+
+    <aside class="columna">
+      <section class="tarjeta" id="panel-estrategia"></section>
+      <section class="tarjeta" id="panel-alertas"></section>
+    </aside>
+
+    <section class="columna-central">
+      <section class="tarjeta tarjeta-grafico" id="panel-grafico">
+        <div class="titulo-grafico" id="titulo-grafico">
+          <h2 id="titulo-par">—</h2>
+          <div id="precio-actual" class="precio-actual">—</div>
+        </div>
+        <div id="barra-grafico"></div>
+        <div class="lienzo" id="lienzo">
+          <canvas id="velas" aria-label="Gráfico de precios con indicadores y dibujos"></canvas>
+          <div class="leyenda-grafico" id="leyenda-grafico"></div>
+          <div class="globo" id="globo" hidden></div>
+          <div class="cargando" id="cargando" hidden>
+            <span class="giro"></span> Cargando velas…
+          </div>
+        </div>
+        <div id="panel-rsi" class="panel-oscilador"></div>
+        <div class="pie-grafico">
+          <span id="cierre-vela">—</span>
+          <span>Gráfico y herramientas propios · sin afiliación con TradingView</span>
+        </div>
+        <div class="aviso" id="aviso" hidden></div>
+      </section>
+
+      <section id="panel-prediccion"></section>
+    </section>
+
+    <aside class="columna">
+      <section class="tarjeta" id="panel-botsito">
+        <div id="botsito-lectura"></div>
+        <div id="botsito-chat">
+          <h3 class="botsito-chat-titulo">Pregúntale a Botsito</h3>
+          <div class="botsito-hilo" id="botsito-hilo" aria-live="polite"></div>
+          <div class="botsito-sugerencias" id="botsito-sugerencias"></div>
+          <div class="botsito-entrada">
+            <input id="botsito-pregunta" type="text" maxlength="500" autocomplete="off" aria-label="Pregunta para Botsito" placeholder="¿Compro SOL? ¿Cómo está BTC?">
+            <button type="button" class="boton-mini" data-accion="preguntar-botsito">Enviar</button>
+          </div>
+          <p class="nota">Respuestas con datos públicos en vivo. No es asesoría financiera.</p>
+        </div>
+      </section>
+      <section class="tarjeta" id="panel-senales"></section>
+    </aside>
+
+    <section class="tarjeta ancho" id="panel-oportunidades"></section>
+    <section class="tarjeta ancho" id="panel-radar"></section>
+    <section class="tarjeta ancho" id="panel-calculadora">
+      <h2 class="tarjeta-titulo">Calculadora de posición</h2>
+      <p class="nota">Cuánto comprar según lo que estés dispuesto a perder si el precio toca el stop. Usa el precio del par abierto.</p>
+      <div class="calculadora-campos">
+        <label>Capital (USDT)<input id="calc-capital" data-campo="calc-capital" type="number" min="0" step="10" value="1000"></label>
+        <label>Riesgo por operación (%)<input id="calc-riesgo" data-campo="calc-riesgo" type="number" min="0.1" step="0.1" value="1"></label>
+        <label>Distancia del stop (%)<input id="calc-stop" data-campo="calc-stop" type="number" min="0.1" step="0.1" value="2"></label>
+      </div>
+      <div id="calculadora-resultado"></div>
+      <p class="nota">No es asesoría financiera. El tamaño es un máximo teórico: ajusta por comisiones y por tu tolerancia.</p>
+    </section>
+    <section class="ancho" id="panel-analisis"></section>
+    <section class="ancho" id="panel-noticias"></section>
+    <section class="ancho" id="panel-backtest"></section>
+    <section class="ancho" id="panel-educacion"></section>
+    <section class="ancho" id="panel-diario"></section>
+
+  </main>
+
+  <div class="muro" id="muro" hidden></div>
+
+  <footer class="pie">
+    © 2026 Alejandro Carnevali · Todos los derechos reservados ·
+    Datos públicos de Binance, alternative.me y CriptoNoticias · No es asesoría financiera ·
+    Gráfico con herramientas propias, sin afiliación con TradingView ·
+    <a class="enlace" href="manual.html">Manual del usuario</a> ·
+    <a class="enlace" href="automatico.html">Bot automático</a>
+  </footer>
+</div>
+<script>
+__LOGICA__
+</script>
+</body>
+</html>
