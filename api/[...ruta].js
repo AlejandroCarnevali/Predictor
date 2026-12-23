@@ -6,17 +6,21 @@
  * El motor se ejecuta en GitHub Actions y deja su estado en la rama
  * `automatico-nube` del repositorio Predictor. Esta función solo lee ese
  * estado y conserva la forma que espera `automatico.js` (el mismo contrato
- * del servidor Python local). En esta fase es simulación de solo lectura:
- * no se enciende, no se apaga y no se envían órdenes.
+ * del servidor Python local). En esta fase es simulación: no se enciende, no
+ * se apaga y no se envían órdenes. La única configuración editable es un par
+ * por bot: el panel la guarda directamente en GitHub con el token del dueño.
  */
 
 const ESTADO_URL = process.env.PREDICTOR_AUTOMATICO_ESTADO_URL
   || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/automatico-nube/estado/automatico.json';
 const REPORTE_RADAR_URL = process.env.PREDICTOR_TELEGRAM_REPORTE_URL
   || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/telegram-estado/estado/aciertos.json';
+const CONFIG_PARES_URL = process.env.PREDICTOR_AUTOMATICO_PARES_URL
+  || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/automatico-config/pares.json';
 const CACHE_MS = 15000;
 let cache = { at: 0, data: null };
 let cacheReporte = { at: 0, data: null };
+let cachePares = { at: 0, data: null };
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -49,6 +53,19 @@ function bodyOf(req) {
     try { body = JSON.parse(body || '{}'); } catch (error) { body = {}; }
   }
   return body && typeof body === 'object' ? body : {};
+}
+
+async function configPares() {
+  const ahora = Date.now();
+  if (cachePares.data && ahora - cachePares.at < CACHE_MS) return cachePares.data;
+  const respuesta = await fetch(CONFIG_PARES_URL + '?t=' + Math.floor(ahora / CACHE_MS), {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' }
+  });
+  if (!respuesta.ok) throw new Error('La configuración de pares respondió ' + respuesta.status + '.');
+  const datos = await respuesta.json();
+  cachePares = { at: ahora, data: datos };
+  return datos;
 }
 
 async function estadoNube() {
@@ -85,6 +102,21 @@ module.exports = async function handler(req, res) {
 
   if (ruta === 'salud') {
     return json(res, 200, { ok: true, nube: true, version: 'nube', origen: 'github-actions' });
+  }
+
+  if (ruta === 'config') {
+    if (metodo !== 'GET') {
+      return json(res, 409, { ok: false, error: 'La selección de pares se guarda desde el panel con el token de GitHub del dueño.' });
+    }
+    try {
+      const datos = await configPares();
+      return json(res, 200, Object.assign({}, datos, { ok: true, origen: 'automatico-config' }));
+    } catch (error) {
+      return json(res, 503, {
+        ok: false,
+        error: 'No se pudo leer la selección de pares del bot automático.'
+      });
+    }
   }
 
   if (ruta === 'aciertos') {

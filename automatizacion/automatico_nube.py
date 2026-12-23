@@ -36,8 +36,42 @@ def ahora_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def preparar_configs(motor: Path, destino: Path) -> list[Path]:
-    """Copia las configuraciones y cambia solo el origen de datos de mercado."""
+def cargar_seleccion(ruta: Path | None) -> dict[str, str]:
+    """Lee la selección bot -> par guardada por el panel (rama automatico-config)."""
+    if ruta is None:
+        return {}
+    if not ruta.exists():
+        raise FileNotFoundError(f"No se encontró la selección de pares: {ruta}")
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    if not isinstance(datos, dict):
+        raise ValueError("La selección de pares debe ser un objeto JSON")
+    disponibles = {
+        str(par).strip().upper()
+        for par in (datos.get("disponibles") or [])
+        if str(par).strip()
+    }
+    seleccion = datos.get("seleccion") or {}
+    if not isinstance(seleccion, dict):
+        raise ValueError("seleccion debe ser un objeto bot -> par")
+    salida: dict[str, str] = {}
+    for bot, par in seleccion.items():
+        symbol = str(par).strip().upper()
+        if not symbol:
+            continue
+        if "/" not in symbol:
+            raise ValueError(f"El par de {bot!r} debe incluir la barra (BTC/USDT)")
+        if disponibles and symbol not in disponibles:
+            raise ValueError(f"Par no disponible para {bot!r}: {symbol!r}")
+        salida[str(bot)] = symbol
+    return salida
+
+
+def preparar_configs(
+    motor: Path,
+    destino: Path,
+    seleccion: dict[str, str] | None = None,
+) -> list[Path]:
+    """Copia las configuraciones y aplica el par elegido para cada bot."""
     origen = motor / "config" / "bots"
     if not origen.is_dir():
         raise FileNotFoundError(f"No se encontró {origen}")
@@ -48,6 +82,9 @@ def preparar_configs(motor: Path, destino: Path) -> list[Path]:
         exchange = datos.setdefault("exchange", {})
         exchange["testnet"] = False
         exchange["base_url"] = BASE_MERCADO
+        nombre = str(datos.get("name") or archivo.stem)
+        if seleccion and nombre in seleccion:
+            datos.setdefault("market", {})["symbol"] = seleccion[nombre].replace("/", "").upper()
         salida = destino / archivo.name
         salida.write_text(json.dumps(datos, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         rutas.append(salida)
@@ -205,15 +242,25 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Simulación en la nube del Bot automático")
     parser.add_argument("--motor", required=True, help="Carpeta del repositorio Predictor-Automatico")
     parser.add_argument("--estado", required=True, help="Carpeta de estado que se publicará")
+    parser.add_argument(
+        "--pares",
+        default=None,
+        help="JSON de la rama automatico-config con un par elegido para cada bot",
+    )
     args = parser.parse_args()
 
     motor = Path(args.motor).resolve()
     estado_dir = Path(args.estado).resolve()
     data_dir = estado_dir / "datos"
     env = entorno_simulacion(motor)
+    try:
+        seleccion = cargar_seleccion(Path(args.pares)) if args.pares else {}
+    except Exception as exc:  # noqa: BLE001
+        print(f"[nube] selección de pares inválida: {exc}", file=sys.stderr)
+        return 1
 
     with tempfile.TemporaryDirectory(prefix="predictor-nube-") as temporal:
-        configs = preparar_configs(motor, Path(temporal))
+        configs = preparar_configs(motor, Path(temporal), seleccion)
         if not configs:
             print("No hay configuraciones de bots.", file=sys.stderr)
             return 1
