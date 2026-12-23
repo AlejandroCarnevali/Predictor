@@ -1381,6 +1381,8 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
 
 .enlace-educacion, .enlace-automatico { display: inline-flex; align-items: center; text-decoration: none; }
 .marco-automatico { display: block; width: 100%; min-height: 700px; margin-top: 12px; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+#panel-automatico { scroll-margin-top: 96px; }
+@media (max-width: 900px) { #panel-automatico { scroll-margin-top: 150px; } }
 .educacion { display: flex; flex-direction: column; gap: 12px; }
 .edu-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .edu-cabecera .tarjeta-titulo { margin-bottom: 4px; }
