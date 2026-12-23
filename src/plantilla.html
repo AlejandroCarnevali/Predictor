@@ -63,6 +63,7 @@ __ESTILOS__
       <button type="button" class="boton-mini" data-accion="filtro-cinta" data-filtro="favoritos" aria-pressed="false">★ Favoritos</button>
     </form>
     <a class="boton-mini enlace-educacion" href="#panel-educacion" title="Ir a la sección de Educación">Educación</a>
+    <a class="boton-mini enlace-automatico" href="#panel-automatico" title="Ir a la sección del Bot automático">Bot automático</a>
     <span class="fuente-pares">Precios públicos de Binance · el símbolo KUCOIN:SOLUSDT se lee como SOL/USDT</span>
   </div>
   <nav class="cinta" id="cinta" aria-label="Pares disponibles"></nav>
@@ -119,6 +120,11 @@ __ESTILOS__
 
     <section class="tarjeta ancho" id="panel-oportunidades"></section>
     <section class="tarjeta ancho" id="panel-radar"></section>
+    <section class="tarjeta ancho" id="panel-automatico">
+      <h2 class="tarjeta-titulo">Bot automático</h2>
+      <p class="nota">Simulación en la nube con cinco bots en papel, integrada al panel principal y actualizada automáticamente. En esta fase no se enciende ni se apaga desde aquí y no envía órdenes reales. <a class="enlace" href="manual.html">Manual</a> · <a class="enlace" href="terminos-automatico.html">Términos del bot</a></p>
+      <iframe id="marco-automatico" class="marco-automatico" src="automatico.html?embebido=1" title="Bot automático" loading="lazy"></iframe>
+    </section>
     <section class="tarjeta ancho" id="panel-calculadora">
       <h2 class="tarjeta-titulo">Calculadora de posición</h2>
       <p class="nota">Cuánto comprar según lo que estés dispuesto a perder si el precio toca el stop. Usa el precio del par abierto.</p>
@@ -144,8 +150,7 @@ __ESTILOS__
     © 2026 Alejandro Carnevali · Todos los derechos reservados ·
     Datos públicos de Binance, alternative.me y CriptoNoticias · No es asesoría financiera ·
     Gráfico con herramientas propias, sin afiliación con TradingView ·
-    <a class="enlace" href="manual.html">Manual del usuario</a> ·
-    <a class="enlace" href="automatico.html">Bot automático</a>
+    <a class="enlace" href="manual.html">Manual del usuario</a>
   </footer>
 </div>
 <script>

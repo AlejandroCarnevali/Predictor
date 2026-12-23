@@ -1389,7 +1389,8 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
 
 /* ---------------------------------------------------------- educación */
 
-.enlace-educacion { display: inline-flex; align-items: center; text-decoration: none; }
+.enlace-educacion, .enlace-automatico { display: inline-flex; align-items: center; text-decoration: none; }
+.marco-automatico { display: block; width: 100%; min-height: 700px; margin-top: 12px; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
 .educacion { display: flex; flex-direction: column; gap: 12px; }
 .edu-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .edu-cabecera .tarjeta-titulo { margin-bottom: 4px; }
@@ -1541,6 +1542,7 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
       <button type="button" class="boton-mini" data-accion="filtro-cinta" data-filtro="favoritos" aria-pressed="false">★ Favoritos</button>
     </form>
     <a class="boton-mini enlace-educacion" href="#panel-educacion" title="Ir a la sección de Educación">Educación</a>
+    <a class="boton-mini enlace-automatico" href="#panel-automatico" title="Ir a la sección del Bot automático">Bot automático</a>
     <span class="fuente-pares">Precios públicos de Binance · el símbolo KUCOIN:SOLUSDT se lee como SOL/USDT</span>
   </div>
   <nav class="cinta" id="cinta" aria-label="Pares disponibles"></nav>
@@ -1597,6 +1599,11 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
 
     <section class="tarjeta ancho" id="panel-oportunidades"></section>
     <section class="tarjeta ancho" id="panel-radar"></section>
+    <section class="tarjeta ancho" id="panel-automatico">
+      <h2 class="tarjeta-titulo">Bot automático</h2>
+      <p class="nota">Simulación en la nube con cinco bots en papel, integrada al panel principal y actualizada automáticamente. En esta fase no se enciende ni se apaga desde aquí y no envía órdenes reales. <a class="enlace" href="manual.html">Manual</a> · <a class="enlace" href="terminos-automatico.html">Términos del bot</a></p>
+      <iframe id="marco-automatico" class="marco-automatico" src="automatico.html?embebido=1" title="Bot automático" loading="lazy"></iframe>
+    </section>
     <section class="tarjeta ancho" id="panel-calculadora">
       <h2 class="tarjeta-titulo">Calculadora de posición</h2>
       <p class="nota">Cuánto comprar según lo que estés dispuesto a perder si el precio toca el stop. Usa el precio del par abierto.</p>
@@ -1622,12 +1629,11 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
     © 2026 Alejandro Carnevali · Todos los derechos reservados ·
     Datos públicos de Binance, alternative.me y CriptoNoticias · No es asesoría financiera ·
     Gráfico con herramientas propias, sin afiliación con TradingView ·
-    <a class="enlace" href="manual.html">Manual del usuario</a> ·
-    <a class="enlace" href="automatico.html">Bot automático</a>
+    <a class="enlace" href="manual.html">Manual del usuario</a>
   </footer>
 </div>
 <script>
-/* Predictor Cripto — panel, generado por build.mjs el 2026-12-23T03:19:49.226Z */
+/* Predictor Cripto — panel, generado por build.mjs el 2026-12-23T12:10:04.674Z */
 
 /* ============================================================
    Predictor Cripto — núcleo de cálculo (sin DOM).
@@ -8970,9 +8976,27 @@ function conectarEventos() {
   }
 }
 
+function conectarMarcoAutomatico() {
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  const marco = document.getElementById('marco-automatico');
+  if (!marco) return;
+  const ajustar = function () {
+    try {
+      const doc = marco.contentDocument;
+      if (!doc) return;
+      const alto = Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
+      if (alto > 100) marco.style.height = alto + 'px';
+    } catch (error) { /* el panel sigue disponible aunque el navegador bloquee el acceso */ }
+  };
+  if (typeof marco.addEventListener === 'function') marco.addEventListener('load', ajustar);
+  if (typeof setInterval === 'function') setInterval(ajustar, 1000);
+  ajustar();
+}
+
 function iniciar() {
   cargarEstadoGuardado();
   conectarEventos();
+  conectarMarcoAutomatico();
 
   if (typeof Cuenta !== 'undefined') {
     const sesion = Cuenta.sesionActiva();

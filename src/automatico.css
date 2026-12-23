@@ -600,6 +600,13 @@
 
 .auto-pie-nota a { color: var(--acento); }
 
+/* Panel incrustado dentro del dashboard principal de Predictor. */
+.embebido, .embebido body { height: auto; }
+.embebido .marco { min-height: 0; }
+.embebido .cabecera, .embebido .pie, .embebido .auto-pie-nota { display: none; }
+.embebido .auto-nav { padding-top: 0; }
+.embebido .auto-main { padding-top: 14px; padding-bottom: 18px; }
+
 @media (max-width: 620px) {
   .auto-main { padding: 16px 12px 60px; }
   .auto-nav { padding: 12px 12px 0; }

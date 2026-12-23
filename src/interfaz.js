@@ -2811,9 +2811,27 @@ function conectarEventos() {
   }
 }
 
+function conectarMarcoAutomatico() {
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  const marco = document.getElementById('marco-automatico');
+  if (!marco) return;
+  const ajustar = function () {
+    try {
+      const doc = marco.contentDocument;
+      if (!doc) return;
+      const alto = Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
+      if (alto > 100) marco.style.height = alto + 'px';
+    } catch (error) { /* el panel sigue disponible aunque el navegador bloquee el acceso */ }
+  };
+  if (typeof marco.addEventListener === 'function') marco.addEventListener('load', ajustar);
+  if (typeof setInterval === 'function') setInterval(ajustar, 1000);
+  ajustar();
+}
+
 function iniciar() {
   cargarEstadoGuardado();
   conectarEventos();
+  conectarMarcoAutomatico();
 
   if (typeof Cuenta !== 'undefined') {
     const sesion = Cuenta.sesionActiva();

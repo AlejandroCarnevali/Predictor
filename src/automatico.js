@@ -12,6 +12,13 @@
   const CLAVE_BOT = 'predictor.auto.bot';
   const CLAVE_TEMA = 'predictor.tema';
 
+  /* El dashboard principal incrusta este panel con ?embebido=1. */
+  if (typeof document !== 'undefined' && document.documentElement) {
+    try {
+      if (/[?&]embebido=1(?:&|$)/.test(window.location.search || '')) document.documentElement.classList.add('embebido');
+    } catch (error) { /* sin URL legible se queda como panel independiente */ }
+  }
+
   const VISTAS = [
     { id: 'resumen', numero: '1', nombre: 'Resumen' },
     { id: 'botsito', numero: '2', nombre: 'Botsito' },

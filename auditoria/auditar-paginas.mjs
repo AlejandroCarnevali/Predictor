@@ -15,6 +15,7 @@ const leer = (nombre) => readFileSync(join(raiz, nombre), 'utf8');
 const landing = leer('index.html');
 const acceso = leer('acceso.html');
 const manual = leer('manual.html');
+const panel = leer('predictor.html');
 
 let total = 0;
 let fallos = 0;
@@ -72,6 +73,15 @@ prueba('no carga nada de fuera: sin scripts ni hojas externas', () => {
   const recursos = landing.match(/(?:src|poster|data)="(https?:)?\/\/[^"]+"/g) || [];
   const hojas = landing.match(/<link[^>]+href="(https?:)?\/\/[^"]+"/g) || [];
   igual(recursos.length + hojas.length, 0, 'sin recursos remotos: ' + recursos.concat(hojas).slice(0, 2).join(', '));
+});
+
+prueba('el Bot automático no está en la landing y sí en el panel principal', () => {
+  afirmar(!landing.includes('automatico.html'), 'la landing no debe enlazar el bot');
+  afirmar(!landing.includes('id="automatico"'), 'la landing no debe tener la sección del bot');
+  afirmar(!/bot autom[áa]tico/i.test(landing), 'la landing no debe anunciar el bot automático');
+  afirmar(panel.includes('id="panel-automatico"'), 'el panel principal debe tener la sección del bot');
+  afirmar(panel.includes('src="automatico.html?embebido=1"'), 'el bot debe estar incrustado en el panel');
+  afirmar(panel.includes('href="#panel-automatico"'), 'el panel debe tener acceso directo al bot');
 });
 
 prueba('enlaza con el registro, el acceso y el panel', () => {

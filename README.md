@@ -197,7 +197,7 @@ predictor/
 │   └── acceso.js            ← lógica de las tres pestañas
 ├── auditoria/
 │   ├── auditar-predictor.mjs← 194 pruebas del panel
-│   ├── auditar-paginas.mjs  ← 21 pruebas de landing, acceso y manual
+│   ├── auditar-paginas.mjs  ← 22 pruebas de landing, acceso, manual y panel
 │   ├── auditar-automatico.mjs ← 40 pruebas del panel automático (DOM simulado)
 │   ├── humo-navegador.mjs   ← 28 comprobaciones en Chrome real
 │   ├── humo-grafico.mjs     ← 19 comprobaciones del gráfico en Chrome real
@@ -216,7 +216,7 @@ node build.mjs
 ```powershell
 node build.mjs
 node auditoria/auditar-predictor.mjs   # 194/194
-node auditoria/auditar-paginas.mjs     # 21/21
+node auditoria/auditar-paginas.mjs     # 22/22
 node auditoria/auditar-automatico.mjs  # 40/40 (sin navegador)
 node auditoria/humo-navegador.mjs      # 28/28 en Chrome real
 node auditoria/humo-grafico.mjs        # 19/19 en Chrome real (sin red)
@@ -337,7 +337,9 @@ son asesoría financiera ni promesa de rendimiento.
 
 ## 14. Bot automático en la nube (simulación)
 
-El panel `automatico.html` ya no depende de tu PC para mostrar la simulación. El
+El panel del bot está incrustado en la sección **Bot automático** del panel
+principal (`predictor.html`); la landing ya no lo anuncia ni lo enlaza. Tampoco
+depende de tu PC para mostrar la simulación. El
 flujo [`.github/workflows/automatico-nube.yml`](.github/workflows/automatico-nube.yml)
 corre en GitHub Actions, ejecuta los cinco bots en modo **papel** con datos
 públicos de Binance y publica el estado en la rama `automatico-nube` del
