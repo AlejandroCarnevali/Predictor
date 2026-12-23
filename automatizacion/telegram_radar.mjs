@@ -248,6 +248,7 @@ async function predecirMotor() {
       const datos = JSON.parse(bruto);
       lecturas.push({ ok: true, bot, datos });
     } catch (e) {
+      console.error('Botsito ' + bot.nombre + ':', limpiar(e.message, 300));
       lecturas.push({ ok: false, bot, error: e.message });
     }
   }
@@ -258,6 +259,7 @@ async function predecirMotor() {
       const bruto = await ejecutarMotor(['signal', '--bot', bot.nombre, '--json']);
       senales.push({ ok: true, bot, datos: JSON.parse(bruto) });
     } catch (e) {
+      console.error('Señal ' + bot.nombre + ':', limpiar(e.message, 300));
       senales.push({ ok: false, bot, error: e.message });
     }
   }
