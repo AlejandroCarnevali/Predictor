@@ -23,9 +23,9 @@
     "ATOM/USDT"
   ],
   "seleccion": {
-    "bollinger-rsi": "LTC/USDT",
-    "bollinger-rsi-5m": "LTC/USDT",
+    "bollinger-rsi-5m": "BTC/USDT",
     "bollinger-rsi-rebound": "LTC/USDT",
+    "bollinger-rsi": "LTC/USDT",
     "ema-cross": "LTC/USDT",
     "momentum": "LTC/USDT"
   }
