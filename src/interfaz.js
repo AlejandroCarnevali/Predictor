@@ -214,6 +214,12 @@ function resumenOscilador(e) {
 
 /* ------------------------------------------------------------ vistas */
 
+function esCuentaMasterDe(usuario) {
+  return !!(usuario && usuario.correo && typeof Cuenta !== 'undefined'
+    && typeof Cuenta.esCuentaAutor === 'function'
+    && Cuenta.esCuentaAutor(usuario.correo));
+}
+
 const Vistas = {
   marcos(e) {
     return P.MARCOS.map((m) =>
@@ -734,7 +740,7 @@ const Vistas = {
       '<div class="acciones-prediccion">' +
       '<button type="button" class="boton boton-primario" data-accion="predecir" ' + (e.analizando ? 'disabled' : '') + '>' +
       (e.analizando ? 'Analizando…' : 'Volver a analizar') + '</button>' +
-      '<button type="button" class="boton" data-accion="telegram">Enviar a Telegram</button>' +
+      (esCuentaMasterDe(e.usuario) ? '<button type="button" class="boton" data-accion="telegram">Enviar a Telegram</button>' : '') +
       '<button type="button" class="boton" data-accion="guardar-diario">Guardar en el diario</button>' +
       '</div>' +
       '<div class="rejilla-niveles">' +
@@ -1732,6 +1738,7 @@ function borrarDiario(id) {
 }
 
 function enviarTelegram() {
+  if (!esCuentaMasterDe(estado.usuario)) return;
   const d = estado.diagnostico;
   if (!d) return;
   const precio = Number.isFinite(estado.precioEnVivo)

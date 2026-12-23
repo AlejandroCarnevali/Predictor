@@ -48,7 +48,7 @@ master ilimitada. «Salir» cierra la sesión y vuelve al acceso.
 | Radar | Mapa de los veinte pares con su variación de 24 h; un clic abre el par en el gráfico |
 | Calculadora | Tamaño de posición según capital, riesgo y distancia del stop; muestra la pérdida y el stop si entras ahora |
 | Motor | Lectura explicable con 8 factores y confianza 50–95 |
-| Predicción | Sesgo, confianza, TP/SL, soporte/resistencia; Telegram; guardar |
+| Predicción | Sesgo, confianza, TP/SL, soporte/resistencia; Telegram solo master; guardar |
 | Backtest | Las cuatro estrategias sobre 1000 velas, con tabla y curva de capital |
 | Educación | Cuatro pestañas de solo lectura: 16 patrones de velas, 11 patrones gráficos, control de riesgo (con tabla de beneficio/riesgo y ejemplo OCO) y las cuatro estrategias. Diagramas SVG propios; sin descargas, copia ni impresión |
 | Noticias | Las tres noticias cripto principales del día desde CriptoNoticias (respaldo Cointelegraph), con fuente, hora, autor y enlace |
@@ -134,6 +134,7 @@ contexto, no una variable del cálculo.
 | Vencimiento | El panel se bloquea con el muro de planes; los datos no se tocan |
 | Activación | **Simulada**: no hay pasarela de pago conectada (se avisa en pantalla) |
 | Aprobación | Las cuentas normales **solicitan** el plan; el master lo aprueba o rechaza desde «Solicitudes» |
+| Telegram manual | El botón «Enviar a Telegram» de la predicción queda reservado a la cuenta master |
 | Autor/master | La cuenta del autor tiene acceso **ilimitado**: nunca vence ni necesita plan |
 | Alcance | La cuenta vive en **este navegador**; no hay servidor ni sincronización |
 
@@ -327,6 +328,7 @@ node automatizacion\telegram_radar.mjs
 ```
 
 El botón «Enviar a Telegram» del panel sigue siendo un enlace de compartir
-manual; el radar automático es independiente. Los mensajes son informativos y no
+manual y quedó reservado a la cuenta master; las demás cuentas no lo ven ni pueden
+invocarlo. El radar automático es independiente. Los mensajes son informativos y no
 son asesoría financiera ni promesa de rendimiento.
 

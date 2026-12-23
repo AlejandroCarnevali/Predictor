@@ -972,6 +972,10 @@ await prueba('la predicción muestra dirección, confianza y cuatro niveles', ()
   afirmar(v.includes('Toma de ganancias') && v.includes('Límite de pérdida'), 'TP y SL');
   afirmar(v.includes('Resistencia') && v.includes('Soporte'), 'soporte y resistencia');
   afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
+  e.usuario = { correo: 'ana@ejemplo.com', nombre: 'Ana' };
+  afirmar(!I.Vistas.prediccion(e).includes('Enviar a Telegram'), 'las cuentas normales no ven el envío a Telegram');
+  e.usuario = { correo: 'racarnevalig@gmail.com', nombre: 'Alejandro' };
+  afirmar(I.Vistas.prediccion(e).includes('Enviar a Telegram'), 'el master conserva el envío a Telegram');
 });
 
 await prueba('la predicción sin diagnóstico no rompe', () => {
