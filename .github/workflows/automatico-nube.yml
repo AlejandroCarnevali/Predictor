@@ -4,6 +4,10 @@ on:
   schedule:
     # Cada 5 minutos (UTC). GitHub puede retrasar el inicio; es el motor en papel.
     - cron: '*/5 * * * *'
+  # Respaldo: cada vez que termina el radar de Telegram se actualiza la simulación.
+  workflow_run:
+    workflows: ["Radar de Telegram"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
