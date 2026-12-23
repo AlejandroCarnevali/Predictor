@@ -130,6 +130,10 @@ async function escanearPares(ahora = Date.now()) {
 
       const velas = cortarVelaEnCurso(base.velas || []);
       if (velas.length < 60) throw new Error('sin velas suficientes de ' + MARCO);
+      const ultima = velas[velas.length - 1];
+      if (!Number.isFinite(ultima.hora) || ahora - ultima.hora > 2 * 60 * 60 * 1000) {
+        throw new Error('datos atrasados: la última vela no es reciente');
+      }
       velasPorPar.set(simbolo, velas);
 
       const velas1h = cortarVelaEnCurso(unaHora.velas || []);
@@ -145,7 +149,6 @@ async function escanearPares(ahora = Date.now()) {
       );
       if (!lectura) throw new Error('Botsito no pudo leer el par');
 
-      const ultima = velas[velas.length - 1];
       return {
         simbolo,
         accion: lectura.accion,

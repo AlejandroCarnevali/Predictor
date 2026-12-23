@@ -10,7 +10,7 @@ const VERSION_ESTADO = 2;
 const PARES = [
   'BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'SOL/USDT', 'XRP/USDT',
   'ADA/USDT', 'AVAX/USDT', 'DOGE/USDT', 'TRX/USDT', 'DOT/USDT',
-  'LINK/USDT', 'MATIC/USDT', 'SHIB/USDT', 'LTC/USDT', 'BCH/USDT',
+  'LINK/USDT', 'POL/USDT', 'SHIB/USDT', 'LTC/USDT', 'BCH/USDT',
   'ICP/USDT', 'NEAR/USDT', 'UNI/USDT', 'XLM/USDT', 'ATOM/USDT'
 ];
 
@@ -962,7 +962,7 @@ const NOMBRES_SIMBOLO = {
   tron: 'TRX/USDT',
   polkadot: 'DOT/USDT',
   chainlink: 'LINK/USDT',
-  polygon: 'MATIC/USDT',
+  polygon: 'POL/USDT',
   'shiba inu': 'SHIB/USDT',
   shiba: 'SHIB/USDT',
   litecoin: 'LTC/USDT',
@@ -974,7 +974,7 @@ const NOMBRES_SIMBOLO = {
   cosmos: 'ATOM/USDT',
   btc: 'BTC/USDT', eth: 'ETH/USDT', bnb: 'BNB/USDT', sol: 'SOL/USDT',
   xrp: 'XRP/USDT', ada: 'ADA/USDT', avax: 'AVAX/USDT', trx: 'TRX/USDT',
-  dot: 'DOT/USDT', link: 'LINK/USDT', matic: 'MATIC/USDT', shib: 'SHIB/USDT',
+  dot: 'DOT/USDT', link: 'LINK/USDT', matic: 'POL/USDT', pol: 'POL/USDT', shib: 'SHIB/USDT',
   ltc: 'LTC/USDT', bch: 'BCH/USDT', icp: 'ICP/USDT', uni: 'UNI/USDT',
   xlm: 'XLM/USDT', atom: 'ATOM/USDT'
 };
