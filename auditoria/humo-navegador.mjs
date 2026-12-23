@@ -1,5 +1,5 @@
 // Humo de extremo a extremo en Chrome real: landing, registro, panel, backtest,
-// salida, ingreso, vencimiento, muro de planes y activación.
+// salida, ingreso, vencimiento, muro de planes, solicitud y aprobación del master.
 //
 // Uso: node auditoria/humo-navegador.mjs
 // Requiere Chrome instalado y permiso para crear canales con nombre; dentro de
@@ -160,10 +160,36 @@ comprobar('el muro ofrece dos planes', await ev("document.querySelectorAll('[dat
 
 await ev("document.querySelector('[data-accion=\"activar-plan\"][data-plan=\"pro\"]').click()");
 await dormir(3000);
-comprobar('activar Pro desbloquea el panel',
-  await ev("document.querySelector('#muro').hidden && Interfaz.estado.suscripcion.plan === 'pro'"),
-  await ev("Interfaz.estado.suscripcion.plan + ' / ' + Interfaz.estado.suscripcion.dias + ' d'"));
-comprobar('el aviso confirma la activación', await ev("document.querySelector('#aviso').textContent.includes('Plan Pro')"));
+comprobar('solicitar Pro queda pendiente de aprobación',
+  await ev("!document.querySelector('#muro').hidden && Interfaz.estado.suscripcion.plan !== 'pro' && document.querySelector('#muro').textContent.includes('Solicitud pendiente: Pro')"),
+  await ev("Interfaz.estado.suscripcion.plan + ' / ' + document.querySelector('#muro').textContent.includes('Solicitud pendiente: Pro')"));
+
+// La cuenta del autor/master ya existe en este navegador. Se crea aquí para aprobar.
+await ev(`(async () => {
+  const r = await Cuenta.registrar({
+    nombre: 'Alejandro Carnevali', correo: 'racarnevalig@gmail.com',
+    clave: 'Master1234', repetida: 'Master1234',
+    pregunta: '¿Ciudad donde naciste?', respuesta: 'Caracas'
+  });
+  if (!r.ok) throw new Error(r.error || 'no se pudo crear la cuenta master');
+  return 1;
+})()`);
+await ev("location.reload(); 1");
+await dormir(7000);
+await ev("document.querySelector('[data-accion=\"planes\"]').click()");
+await dormir(500);
+await ev("document.querySelector('[data-accion=\"solicitud-aprobar\"]').click()");
+await dormir(500);
+await ev("document.querySelector('[data-accion=\"cerrar-muro\"]').click()");
+await dormir(300);
+await ev("document.querySelector('[data-accion=\"salir\"]').click()");
+await dormir(5000);
+await ev(`(() => { const f = document.querySelector('#f-ingresar');
+  f.correo.value = 'ana@ejemplo.com'; f.clave.value = 'Nueva12345'; f.requestSubmit(); return 1; })()`);
+await dormir(7000);
+comprobar('el master aprueba Pro y Ana recupera el panel',
+  await ev("location.pathname.endsWith('predictor.html') && Interfaz.estado.usuario.correo === 'ana@ejemplo.com' && Interfaz.estado.suscripcion.plan === 'pro' && document.querySelector('#muro').hidden"),
+  await ev("Interfaz.estado.usuario.nombre + ' / ' + Interfaz.estado.suscripcion.plan + ' / muro=' + !document.querySelector('#muro').hidden"));
 
 await ev("location.href = 'manual.html'");
 await dormir(2500);
