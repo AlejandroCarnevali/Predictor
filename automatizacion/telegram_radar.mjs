@@ -1,6 +1,6 @@
 // Radar automático de Predictor: calcula la predicción de Predictor Cripto y
 // las lecturas/señales de los bots de Predictor Automático, y las envía a
-// Telegram. Se ejecuta desde GitHub Actions (cada hora o a mano).
+// Telegram. Se ejecuta desde GitHub Actions (cada 15 minutos o a mano).
 //
 // Variables de entorno:
 //   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  secretos de GitHub; nunca en el repo.
@@ -411,7 +411,7 @@ async function principal() {
   if (avisos.length) secciones.push(avisos.join('\n'));
   secciones.push(
     'Actualizado: ' + formatoFechaVenezuela(Date.now()) + ' (hora de Venezuela)\n' +
-    'Radar automático de Predictor · revisión cada hora · no es asesoría financiera ni promesa de rendimiento.'
+    'Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.'
   );
 
   const mensaje = secciones.join('\n\n──────────\n\n');

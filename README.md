@@ -294,7 +294,7 @@ Node 24 y Python con Pillow/numpy; no hace falta ffmpeg) y se verifica desde
 ## 13. Radar de Telegram (24/7)
 
 El flujo [`.github/workflows/telegram.yml`](.github/workflows/telegram.yml)
-corre en GitHub Actions (cada hora y también a mano) sin depender de que el
+corre en GitHub Actions (cada 15 minutos y también a mano) sin depender de que el
 navegador o el PC estén encendidos. El script
 [`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) calcula:
 

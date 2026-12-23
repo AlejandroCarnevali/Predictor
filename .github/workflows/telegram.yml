@@ -2,8 +2,8 @@ name: Radar de Telegram
 
 on:
   schedule:
-    # Cada hora en punto (UTC). GitHub puede retrasar el inicio unos minutos.
-    - cron: '0 * * * *'
+    # Cada 15 minutos (UTC). GitHub puede retrasar el inicio unos minutos.
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
