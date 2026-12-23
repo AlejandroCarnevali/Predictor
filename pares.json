@@ -29,16 +29,5 @@
     "ema-cross": "LTC/USDT",
     "momentum": "LTC/USDT"
   },
-  "usuarios": {
-    "299bc193ccbe06961b53ddbb": {
-      "seleccion": {
-        "bollinger-rsi-5m": "BTC/USDT",
-        "bollinger-rsi-rebound": "LTC/USDT",
-        "bollinger-rsi": "LTC/USDT",
-        "ema-cross": "LTC/USDT",
-        "momentum": "LTC/USDT"
-      },
-      "actualizado": "2026-12-23T22:40:20.638Z"
-    }
-  }
+  "usuarios": {}
 }
