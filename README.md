@@ -24,7 +24,7 @@ datos públicos.
 | `index.html` | **Landing** comercial: propuesta, funciones, cómo funciona, precios, preguntas y llamadas a la acción. Sin JavaScript. Contacto por **Telegram** con botón flotante, en el cierre y en el pie (enlace externo, sin scripts). |
 | `acceso.html` | **Registro, ingreso y recuperación** de clave, con las tres pestañas. |
 | `predictor.html` | **Panel**: gráfico, estrategias, señales, **Botsito** (lectura y chat en vivo), motor de análisis, noticias, backtest y diario. Exige sesión. |
-| `automatico.html` | **Panel del bot automático**: resumen, **Botsito**, elección de bot, backtest, encendido y seguridad. Habla con el motor de `predictor-automatico` por `127.0.0.1:8790`. |
+| `automatico.html` | **Panel del bot automático**: cuando se sirve desde Predictor lee la simulación en la nube de GitHub Actions; con el motor local habla con `predictor-automatico` por `127.0.0.1:8790`. |
 | `manual.html` | **Manual del usuario**: 17 secciones con capturas, pasos, tablas, glosario y solución de problemas. Sin JavaScript y con estilos de impresión. |
 
 Flujo: landing → crear cuenta (14 días de prueba) → panel → al vencer, muro de
@@ -175,6 +175,9 @@ predictor/
 ├── acceso.html              ← generada por build.mjs
 ├── predictor.html           ← panel (generado)
 ├── automatico.html          ← panel del bot automático (generado)
+├── api/[...ruta].js         ← API en la nube que sirve el estado al panel
+├── automatizacion/automatico_nube.py ← simulación en papel para GitHub Actions
+├── .github/workflows/automatico-nube.yml ← ejecución programada del bot
 ├── logo.svg                 ← marca: velas ascendentes + flecha de predicción
 ├── build.mjs                ← ensambla las dos páginas
 ├── src/
@@ -193,7 +196,7 @@ predictor/
 │   ├── automatico.css       ← estilos propios del panel automático
 │   └── acceso.js            ← lógica de las tres pestañas
 ├── auditoria/
-│   ├── auditar-predictor.mjs← 190 pruebas del panel
+│   ├── auditar-predictor.mjs← 194 pruebas del panel
 │   ├── auditar-paginas.mjs  ← 21 pruebas de landing, acceso y manual
 │   ├── auditar-automatico.mjs ← 40 pruebas del panel automático (DOM simulado)
 │   ├── humo-navegador.mjs   ← 28 comprobaciones en Chrome real
@@ -331,4 +334,27 @@ El botón «Enviar a Telegram» del panel sigue siendo un enlace de compartir
 manual y quedó reservado a la cuenta master; las demás cuentas no lo ven ni pueden
 invocarlo. El radar automático es independiente. Los mensajes son informativos y no
 son asesoría financiera ni promesa de rendimiento.
+
+## 14. Bot automático en la nube (simulación)
+
+El panel `automatico.html` ya no depende de tu PC para mostrar la simulación. El
+flujo [`.github/workflows/automatico-nube.yml`](.github/workflows/automatico-nube.yml)
+corre en GitHub Actions, ejecuta los cinco bots en modo **papel** con datos
+públicos de Binance y publica el estado en la rama `automatico-nube` del
+repositorio. La API [`api/[...ruta].js`](api/%5B...ruta%5D.js) lee ese estado y
+responde en `/api/*` con la misma forma que el servidor local.
+
+- **Sin claves ni órdenes reales.** El script
+  [`automatizacion/automatico_nube.py`](automatizacion/automatico_nube.py) elimina
+  las variables de Binance del entorno y ejecuta solo `paper`.
+- **Solo lectura.** El panel oculta encender, detener, freno, cierre y reinicio.
+  Las rutas de control no están habilitadas en la nube; esta fase no opera.
+- **Cada 5 minutos (UTC).** GitHub puede retrasar o agrupar el cron; no es un
+  proceso continuo. Para dinero real hace falta un servidor siempre encendido.
+- **Rama de estado.** `automatico-nube` guarda `estado/automatico.json`, la cartera
+  simulada y los diarios; cada ejecución reemplaza un único commit para no inflar
+  el repositorio.
+- **Datos visibles.** El estado incluye los bots, la lectura de Botsito, el diario
+  y el backtest precalculado. El chat libre de Botsito no está disponible en la
+  nube; sí la lectura actual.
 

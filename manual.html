@@ -901,36 +901,43 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       <h2><span class="num">17</span>El bot automático</h2>
       <p>El panel de estrategias te dice qué ve el mercado y te deja decidir. El
       <strong>bot automático</strong> da el paso siguiente: ejecuta la estrategia solo,
-      con límites de riesgo escritos de antemano y un freno de emergencia. Es un
-      programa aparte, opcional, que se abre en su propio panel.</p>
+      con límites de riesgo escritos de antemano y un freno de emergencia. En esta versión
+      se integra en Predictor de dos formas: una <strong>simulación en la nube</strong> que
+      corre sola y un <strong>motor local</strong> opcional para encenderlo y controlarlo.</p>
 
       <h3>Cómo se abre</h3>
       <ul>
-        <li>En la carpeta <code>predictor-automatico</code>, ejecuta <code>abrir-automatico.cmd</code>.</li>
-        <li>Se abre el navegador en <code>http://127.0.0.1:8790</code>, solo en tu equipo.</li>
+        <li><strong>En la nube:</strong> abre el enlace Bot automático desde Predictor. Verás la simulación en papel que corre en GitHub Actions, sin instalar nada.</li>
+        <li><strong>En tu equipo:</strong> en la carpeta <code>predictor-automatico</code>, ejecuta <code>abrir-automatico.cmd</code>.</li>
+        <li>El motor local se abre en <code>http://127.0.0.1:8790</code>, solo en tu equipo.</li>
         <li>Si abres <code>automatico.html</code> con doble clic, la página se ve pero no puede dar órdenes: le falta la llave que entrega el motor al servirla.</li>
       </ul>
 
       <h3>Las cinco pantallas</h3>
       <ul>
         <li><strong>Resumen</strong>: si el bot está trabajando, el precio, la cartera y la última señal con su motivo.</li>
-        <li><strong>Botsito</strong>: el asistente que lee el mercado en varios marcos y te da indicación, niveles, razones y respuestas a preguntas.</li>
+        <li><strong>Botsito</strong>: el asistente que lee el mercado en varios marcos y te da indicación, niveles, razones y respuestas a preguntas (las preguntas se atienden con el motor local).</li>
         <li><strong>Elegir bot</strong>: cinco bots ya configurados. El botón «Probar en el pasado» corre la simulación sobre mil velas reales.</li>
-        <li><strong>Encender</strong>: arranca en simulación. El modo real está detrás de tres cerraduras.</li>
-        <li><strong>Seguridad</strong>: freno de emergencia, cierre de todo, historial y permisos de la clave.</li>
+        <li><strong>Encender</strong>: en el motor local arranca en simulación. En la nube ya corre en papel cada pocos minutos y los controles aparecen desactivados.</li>
+        <li><strong>Seguridad</strong>: con el motor local, freno de emergencia, cierre de todo, historial y permisos de la clave; en la nube solo se muestra el historial.</li>
       </ul>
+      <p>En la nube las pantallas muestran el estado, Botsito, el backtest y el historial, pero
+      encender, detener, frenar, cerrar o reiniciar no están disponibles: la simulación no se
+      controla desde la web y no envía órdenes.</p>
 
       <h3>Simulación primero, real después</h3>
       <p>La simulación usa <strong>precios reales de Binance</strong> y dinero imaginario: sirve
-      para ver el comportamiento verdadero sin arriesgar nada. Para operar en real hacen falta
+      para ver el comportamiento verdadero sin arriesgar nada. La modalidad en la nube es
+      únicamente simulación. Para operar en real, con el motor local, hacen falta
       las tres cosas a la vez, y el panel no las abre por ti:</p>
       <ul>
         <li>que el archivo del bot diga <code>"mode": "live"</code>;</li>
         <li>que la variable <code>PREDICTOR_LIVE=1</code> esté en el entorno;</li>
         <li>que confirmes en el panel escribiendo <code>REAL</code>.</li>
       </ul>
-      <p>El panel del bot no pide claves: el motor las lee del archivo <code>.env</code> de tu
-      equipo y nunca las muestra ni las guarda en el historial.</p>
+      <p>El panel del bot no pide claves: en local, el motor las lee del archivo <code>.env</code>
+      de tu equipo y nunca las muestra ni las guarda en el historial. En la nube la
+      simulación no usa claves.</p>
 
       <h3>Botsito, el asistente</h3>
       <p>Botsito lee el mercado en el marco del bot y en dos marcos superiores, y te da
@@ -940,6 +947,7 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       órdenes: te da su lectura para que decidas.</p>
 
       <h3>Qué te protege</h3>
+      <p>Estas protecciones aplican al motor local con control; en la nube solo se simula.</p>
       <ul>
         <li><strong>Límites</strong>: importe máximo por operación, máximo de posición, pérdida diaria, ritmo de órdenes y enfriamiento entre entradas.</li>
         <li><strong>Freno de emergencia</strong>: detiene el bot al instante y le impide volver a operar hasta que lo liberes, aunque cierres el navegador.</li>
