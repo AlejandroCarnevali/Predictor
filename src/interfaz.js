@@ -2465,7 +2465,8 @@ async function cargarAciertos() {
   if (estado.aciertos.cargando) return;
   estado.aciertos = Object.assign({}, estado.aciertos, { cargando: true, error: '' });
   escribir('panel-aciertos', Vistas.aciertos(estado));
-  if (typeof fetch !== 'function') {
+  const enLinea = typeof location !== 'undefined' && location && /^https?:$/.test(location.protocol || '');
+  if (typeof fetch !== 'function' || !enLinea) {
     estado.aciertos = Object.assign({}, estado.aciertos, { cargando: false, error: 'El reporte de aciertos está disponible en el panel en línea.' });
     escribir('panel-aciertos', Vistas.aciertos(estado));
     return;
