@@ -333,6 +333,20 @@ $env:RADAR_ESTADO_DIR = 'C:\ruta\para\el\estado'
 node automatizacion\telegram_radar.mjs
 ```
 
+Telegram no permite color por palabra en el texto de un bot; para distinguir las
+acciones y los niveles, el mensaje usa marcadores de color y negritas:
+- 🟢 **Comprar** y 🔴 **Vender** (⚪ **Esperar**);
+- 🔵 **Entrada**, 🔴 **Stop** y 🟢 **Objetivo**.
+
+En canales y grupos el bot envía el mensaje con `protect_content: true`: Telegram
+bloquea reenvío, guardado, copia y captura en los clientes oficiales para ese
+mensaje. La API no permite una excepción por usuario; para que el dueño conserve
+una copia libre, se puede definir el secreto `TELEGRAM_OWNER_CHAT_ID` con su chat
+privado. El bot enviará una copia sin protección y silenciosa a ese chat, y la
+versión protegida al canal. Esa copia debe ir a un chat privado, nunca a otro canal.
+Ninguna API puede impedir una foto tomada con otra cámara; la protección cubre el
+mensaje dentro de Telegram.
+
 El botón «Enviar a Telegram» del panel sigue siendo un enlace de compartir
 manual y quedó reservado a la cuenta master; las demás cuentas no lo ven ni pueden
 invocarlo. El radar automático es independiente. Los mensajes son informativos y no

@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const CHAT_ID = (process.env.TELEGRAM_CHAT_ID || '').trim();
+const OWNER_CHAT_ID = (process.env.TELEGRAM_OWNER_CHAT_ID || '').trim();
 const DRY = process.env.DRY_RUN === '1';
 const ESTADO_DIR = process.env.RADAR_ESTADO_DIR ? path.resolve(process.env.RADAR_ESTADO_DIR) : null;
 const ARCHIVO_REPORTE = ESTADO_DIR ? path.join(ESTADO_DIR, 'aciertos.json') : null;
@@ -63,6 +64,25 @@ function formatoFechaVenezuela(ms) {
 function limpiar(texto, maximo = 180) {
   const plano = String(texto || '').replace(/\s+/g, ' ').trim();
   return plano.length > maximo ? plano.slice(0, maximo - 1) + '…' : plano;
+}
+
+function escaparHtml(texto) {
+  return String(texto == null ? '' : texto)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Telegram no permite color por palabra en el texto de un bot. Usamos un
+// marcador de color y negrita; la API solo admite estilos como <b>, <i>, etc.
+function marcaAccion(accion, etiqueta) {
+  const color = accion === 'comprar' ? '🟢' : accion === 'vender' ? '🔴' : '⚪';
+  return color + ' <b>' + escaparHtml(etiqueta || accion || 'Sin lectura') + '</b>';
+}
+
+function esChatGrupal(destino) {
+  const id = String(destino || '').trim();
+  return id.startsWith('-') || id.startsWith('@');
 }
 
 async function cargarPanel() {
@@ -185,7 +205,7 @@ function construirMensaje(lecturas, meta, P, ahora) {
   const claras = orden.filter((l) => l.accion === 'comprar' || l.accion === 'vender');
   const lineas = [];
 
-  lineas.push('📈 Señales de los 20 pares · Predictor');
+  lineas.push('📈 <b>Señales de los 20 pares · Predictor</b>');
   lineas.push('Marco 15m · Botsito con 1h y 4h · ordenadas por confianza');
   lineas.push('Actualizado: ' + formatoFechaVenezuela(ahora) + ' (hora de Venezuela)');
   lineas.push('');
@@ -199,28 +219,30 @@ function construirMensaje(lecturas, meta, P, ahora) {
     lineas.push('Ranking de los ' + ((meta && meta.totalPares) || orden.length) + ' pares:');
     orden.forEach((l, i) => {
       const fuerza = Number.isFinite(l.fuerza) ? l.fuerza : '—';
-      lineas.push((i + 1) + '. ' + l.simbolo + ' — ' + (l.etiqueta || l.accion || 'Sin lectura') +
-        ' · ' + fuerza + '/100' + (l.confianza ? ' (' + l.confianza + ')' : ''));
+      lineas.push((i + 1) + '. ' + escaparHtml(l.simbolo) + ' — ' + marcaAccion(l.accion, l.etiqueta) +
+        ' · ' + fuerza + '/100' + (l.confianza ? ' (' + escaparHtml(l.confianza) + ')' : ''));
     });
 
     if (claras.length) {
       lineas.push('');
-      lineas.push('Detalle de las ' + Math.min(5, claras.length) + ' de mayor confianza:');
+      lineas.push('<b>Detalle de las ' + Math.min(5, claras.length) + ' de mayor confianza:</b>');
       for (const l of claras.slice(0, 5)) {
         const entrada = Array.isArray(l.entrada) && l.entrada.length >= 2
           ? P.Formato.precio(l.entrada[0]) + '–' + P.Formato.precio(l.entrada[1])
           : '—';
-        lineas.push('• ' + l.simbolo + ' · ' + (l.etiqueta || l.accion) + ' · ' + l.fuerza + '/100 (' + (l.confianza || '—') + ')');
-        lineas.push('  Entrada: ' + entrada + ' · Stop: ' + P.Formato.precio(l.stop) + ' · Objetivo: ' + P.Formato.precio(l.objetivo));
+        lineas.push('• ' + escaparHtml(l.simbolo) + ' · ' + marcaAccion(l.accion, l.etiqueta) +
+          ' · ' + l.fuerza + '/100 (' + escaparHtml(l.confianza || '—') + ')');
+        lineas.push('  🔵 <b>Entrada:</b> ' + entrada + ' · 🔴 <b>Stop:</b> ' +
+          P.Formato.precio(l.stop) + ' · 🟢 <b>Objetivo:</b> ' + P.Formato.precio(l.objetivo));
       }
     } else {
       lineas.push('');
-      lineas.push('No hay señales claras en esta lectura.');
+      lineas.push('⚪ <b>No hay señales claras en esta lectura.</b>');
     }
 
     if (meta && Array.isArray(meta.errores) && meta.errores.length) {
       lineas.push('');
-      lineas.push('Sin datos: ' + meta.errores.map((e) => e.simbolo).join(', '));
+      lineas.push('Sin datos: ' + meta.errores.map((e) => escaparHtml(e.simbolo)).join(', '));
     }
   }
 
@@ -431,9 +453,9 @@ function dividirTexto(texto, maximo = 3800) {
   return partes;
 }
 
-async function enviarTelegram(texto) {
-  if (!TOKEN || !CHAT_ID) {
-    throw new Error('faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID');
+async function enviarTelegram(texto, destino = CHAT_ID, opciones = {}) {
+  if (!TOKEN || !destino) {
+    throw new Error('faltan TELEGRAM_BOT_TOKEN o el chat de destino');
   }
   for (const parte of dividirTexto(texto)) {
     let respuesta;
@@ -442,9 +464,14 @@ async function enviarTelegram(texto) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          chat_id: CHAT_ID,
+          chat_id: destino,
           text: parte,
-          disable_web_page_preview: true
+          parse_mode: 'HTML',
+          disable_web_page_preview: true,
+          // En canales/grupos Telegram bloquea reenvío, guardado, copia y
+          // captura (según el cliente). En el privado del dueño se envía aparte.
+          protect_content: Boolean(opciones.protegido),
+          disable_notification: Boolean(opciones.silencioso)
         }),
         signal: AbortSignal.timeout(20000)
       });
@@ -486,8 +513,15 @@ async function principal() {
     return;
   }
 
-  await enviarTelegram(mensaje);
-  console.log('Mensaje enviado a Telegram · ' + mensaje.length + ' caracteres');
+  const proteger = esChatGrupal(CHAT_ID);
+  await enviarTelegram(mensaje, CHAT_ID, { protegido: proteger });
+  console.log('Mensaje enviado a Telegram · ' + mensaje.length + ' caracteres' +
+    (proteger ? ' · contenido protegido' : ''));
+
+  if (OWNER_CHAT_ID && OWNER_CHAT_ID !== CHAT_ID) {
+    await enviarTelegram(mensaje, OWNER_CHAT_ID, { protegido: false, silencioso: true });
+    console.log('Copia privada para el dueño enviada sin protección (para poder copiarla).');
+  }
 }
 
 const esPrincipal = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
