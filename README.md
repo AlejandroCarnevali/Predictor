@@ -350,7 +350,9 @@ responde en `/api/*` con la misma forma que el servidor local.
 - **Solo lectura.** El panel oculta encender, detener, freno, cierre y reinicio.
   Las rutas de control no están habilitadas en la nube; esta fase no opera.
 - **Cada 5 minutos (UTC).** GitHub puede retrasar o agrupar el cron; no es un
-  proceso continuo. Para dinero real hace falta un servidor siempre encendido.
+  proceso continuo. Además se refresca cuando termina el radar de Telegram
+  (`workflow_run`), que sirve de respaldo. Para dinero real hace falta un servidor
+  siempre encendido.
 - **Rama de estado.** `automatico-nube` guarda `estado/automatico.json`, la cartera
   simulada y los diarios; cada ejecución reemplaza un único commit para no inflar
   el repositorio.
