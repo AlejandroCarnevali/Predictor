@@ -841,37 +841,71 @@ const Vistas = {
     if (!u) return '';
     const sus = e.suscripcion || { estado: 'prueba', dias: 0, plan: 'prueba' };
     const plan = (typeof Cuenta !== 'undefined' && Cuenta.planPorId(sus.plan)) || { nombre: 'Prueba' };
+    const ilimitada = sus.estado === 'ilimitada';
     const iniciales = String(u.nombre || '?').split(/\s+/).slice(0, 2)
       .map((parte) => parte.charAt(0)).join('').toUpperCase();
     const detalle = sus.estado === 'vencida'
       ? 'Vencida'
-      : plan.nombre + ' · ' + sus.dias + ' d';
+      : ilimitada ? 'Master · Ilimitada' : plan.nombre + ' · ' + sus.dias + ' d';
+    const pendientes = ilimitada && typeof Cuenta !== 'undefined' && Cuenta.listarSolicitudes
+      ? Cuenta.listarSolicitudes().length : 0;
     return '<div class="cuenta-chip" title="' + escapar(u.correo) + '">' +
       '<span class="cuenta-avatar">' + escapar(iniciales) + '</span>' +
       '<span class="cuenta-datos"><span class="cuenta-nombre">' + escapar(u.nombre) + '</span>' +
-      '<span class="cuenta-plan ' + escapar(sus.estado) + '">' + escapar(detalle) + '</span></span>' +
-      '<button type="button" class="boton-mini" data-accion="planes">Plan</button>' +
+      '<span class="cuenta-plan ' + (ilimitada ? 'activa' : escapar(sus.estado)) + '">' + escapar(detalle) + '</span></span>' +
+      (ilimitada
+        ? '<button type="button" class="boton-mini" data-accion="planes">Solicitudes' + (pendientes ? ' (' + pendientes + ')' : '') + '</button>'
+        : '<button type="button" class="boton-mini" data-accion="planes">Plan</button>') +
       '<button type="button" class="boton-mini" data-accion="salir">Salir</button>' +
       '</div>';
   },
 
   muro(e) {
     const sus = e.suscripcion || { estado: 'prueba', dias: 0 };
+    if (sus.estado === 'ilimitada') {
+      const solicitudes = (typeof Cuenta !== 'undefined' && Cuenta.listarSolicitudes)
+        ? Cuenta.listarSolicitudes() : [];
+      const tarjetas = solicitudes.length
+        ? solicitudes.map((s) => {
+            const usuario = s.usuario;
+            const nombre = usuario ? usuario.nombre : 'Cuenta eliminada';
+            const correo = usuario ? usuario.correo : '';
+            const plan = s.plan ? s.plan.nombre : 'Plan';
+            return '<article class="plan">' +
+              '<div class="plan-nombre">Solicitud de ' + escapar(plan) + '</div>' +
+              '<p class="plan-lema">' + escapar(nombre) + (correo ? ' · ' + escapar(correo) : '') + '</p>' +
+              '<div class="acciones-form" style="display:flex;gap:8px;flex-wrap:wrap">' +
+              '<button type="button" class="boton boton-primario" data-accion="solicitud-aprobar" data-id="' + escapar(s.id) + '">Aprobar</button>' +
+              '<button type="button" class="boton" data-accion="solicitud-rechazar" data-id="' + escapar(s.id) + '">Rechazar</button>' +
+              '</div></article>';
+          }).join('')
+        : '<p class="ayuda">No hay solicitudes pendientes.</p>';
+      return '<div class="muro-caja">' +
+        '<div class="muro-cabecera"><h2 class="muro-titulo">Solicitudes de suscripción</h2>' +
+        '<button type="button" class="boton-mini" data-accion="cerrar-muro">Cerrar</button></div>' +
+        '<p class="muro-texto">Tu cuenta de autor/master tiene acceso ilimitado. Aquí apruebas o rechazas los planes solicitados.</p>' +
+        '<div class="planes">' + tarjetas + '</div>' +
+        '<p class="ayuda" style="margin-top:14px">La aprobación se aplica a las cuentas de este navegador. Para clientes en otros equipos se conectará la Central de Suscripciones.</p>' +
+        '</div>';
+    }
     const vencida = sus.estado === 'vencida';
     const titulo = vencida ? 'Tu suscripción venció' : 'Tu plan';
     const texto = vencida
       ? 'Los datos siguen en tu navegador: elige un plan para volver a operar el panel.'
       : 'Estás en ' + (sus.estado === 'prueba' ? 'la prueba de 14 días' : 'un plan activo') + '. Puedes cambiar o extender el plan cuando quieras.';
+    const pendiente = e.usuario && typeof Cuenta !== 'undefined' && Cuenta.solicitudPendiente
+      ? Cuenta.solicitudPendiente(e.usuario.id) : null;
     const planes = (typeof Cuenta !== 'undefined' ? Cuenta.PLANES : []).filter((p) => p.id !== 'prueba');
     const tarjetas = planes.map((plan) => {
       const activo = sus.plan === plan.id && !vencida;
+      const enEspera = pendiente && pendiente.planId === plan.id;
       return '<article class="plan' + (plan.id === 'pro' ? ' destacado' : '') + '">' +
         '<div class="plan-nombre">' + escapar(plan.nombre) + '</div>' +
         '<div class="plan-precio">US$ ' + plan.precio + ' <small>/ ' + plan.dias + ' días</small></div>' +
         '<p class="plan-lema">' + escapar(plan.lema) + '</p>' +
         '<ul class="plan-rasgos">' + plan.rasgos.map((r) => '<li>' + escapar(r) + '</li>').join('') + '</ul>' +
-        '<button type="button" class="boton' + (plan.id === 'pro' ? ' boton-primario' : '') + '" data-accion="activar-plan" data-plan="' + plan.id + '">' +
-        (activo ? 'Extender 30 días' : 'Activar ' + escapar(plan.nombre)) + '</button>' +
+        '<button type="button" class="boton' + (plan.id === 'pro' ? ' boton-primario' : '') + '" data-accion="activar-plan" data-plan="' + plan.id + '"' + (enEspera ? ' disabled' : '') + '>' +
+        (enEspera ? 'Solicitud pendiente' : activo ? 'Solicitar extensión' : 'Solicitar ' + escapar(plan.nombre)) + '</button>' +
         '</article>';
     }).join('');
 
@@ -879,8 +913,11 @@ const Vistas = {
       '<div class="muro-cabecera"><h2 class="muro-titulo">' + escapar(titulo) + '</h2>' +
       '<button type="button" class="boton-mini" data-accion="salir">Cerrar sesión</button></div>' +
       '<p class="muro-texto">' + escapar(texto) + '</p>' +
+      (pendiente
+        ? '<p class="ayuda" style="margin-top:14px">Solicitud pendiente: ' + escapar(pendiente.plan ? pendiente.plan.nombre : 'plan') + '. El master debe aprobarla.</p>'
+        : '') +
       '<div class="planes">' + tarjetas + '</div>' +
-      '<p class="ayuda" style="margin-top:14px">Activación de demostración: no se cobra nada y no hay pasarela de pago conectada. Al conectar una (Stripe, MercadoPago) esta misma pantalla sirve para cobrar.</p>' +
+      '<p class="ayuda" style="margin-top:14px">Solicitud de demostración: no se cobra nada y no hay pasarela de pago conectada. El master debe aprobar la solicitud; al aprobarla se activa el plan. Al conectar una pasarela (Stripe, MercadoPago) esta misma pantalla sirve para cobrar.</p>' +
       '</div>';
   },
 
@@ -2433,16 +2470,42 @@ const Acciones = {
   },
   'activar-plan'(planId) {
     if (typeof Cuenta === 'undefined' || !estado.usuario) return false;
-    const resultado = Cuenta.activarPlan(estado.usuario.id, planId);
-    if (!resultado.ok) {
-      estado.aviso = { tipo: 'error', texto: resultado.error || 'No se pudo activar el plan.' };
+    if (estado.suscripcion && estado.suscripcion.estado === 'ilimitada') {
+      estado.aviso = { tipo: 'info', texto: 'Tu cuenta de autor/master tiene acceso ilimitado.' };
       pintar();
       return false;
     }
-    estado.usuario = resultado.usuario;
-    estado.suscripcion = resultado.suscripcion;
-    estado.muro = false;
-    estado.aviso = { tipo: 'info', texto: 'Plan ' + (Cuenta.planPorId(planId) || {}).nombre + ' activo hasta el ' + Cuenta.formatearFecha(resultado.suscripcion.vence) + '.' };
+    const resultado = Cuenta.solicitarPlan(estado.usuario.id, planId);
+    if (!resultado.ok) {
+      estado.aviso = { tipo: 'error', texto: resultado.error || 'No se pudo enviar la solicitud.' };
+      pintar();
+      return false;
+    }
+    estado.aviso = { tipo: 'info', texto: 'Solicitud enviada. El master debe aprobarla.' };
+    pintar();
+    return true;
+  },
+  'solicitud-aprobar'(id) {
+    if (typeof Cuenta === 'undefined' || !estado.suscripcion || estado.suscripcion.estado !== 'ilimitada') return false;
+    const resultado = Cuenta.resolverSolicitud(id, true);
+    if (!resultado.ok) {
+      estado.aviso = { tipo: 'error', texto: resultado.error || 'No se pudo aprobar la solicitud.' };
+      pintar();
+      return false;
+    }
+    estado.aviso = { tipo: 'info', texto: 'Solicitud aprobada. El plan se activó para ' + (resultado.usuario && resultado.usuario.nombre ? resultado.usuario.nombre : 'la cuenta') + '.' };
+    pintar();
+    return true;
+  },
+  'solicitud-rechazar'(id) {
+    if (typeof Cuenta === 'undefined' || !estado.suscripcion || estado.suscripcion.estado !== 'ilimitada') return false;
+    const resultado = Cuenta.resolverSolicitud(id, false);
+    if (!resultado.ok) {
+      estado.aviso = { tipo: 'error', texto: resultado.error || 'No se pudo rechazar la solicitud.' };
+      pintar();
+      return false;
+    }
+    estado.aviso = { tipo: 'info', texto: 'Solicitud rechazada.' };
     pintar();
     return true;
   },
@@ -2636,6 +2699,8 @@ function alHacerClic(evento) {
   else if (accion === 'estrategia') Acciones.estrategia(datos.estrategia);
   else if (accion === 'borrar-diario') Acciones['borrar-diario'](datos.id);
   else if (accion === 'activar-plan') Acciones['activar-plan'](datos.plan);
+  else if (accion === 'solicitud-aprobar') Acciones['solicitud-aprobar'](datos.id);
+  else if (accion === 'solicitud-rechazar') Acciones['solicitud-rechazar'](datos.id);
   else if (accion === 'superpuesto') Acciones.superpuesto(datos.superpuesto);
   else if (accion === 'herramienta') Acciones.herramienta(datos.herramienta);
   else if (accion === 'favorito') Acciones.favorito(datos.par);

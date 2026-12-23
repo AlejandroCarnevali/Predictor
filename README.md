@@ -28,7 +28,8 @@ datos públicos.
 | `manual.html` | **Manual del usuario**: 17 secciones con capturas, pasos, tablas, glosario y solución de problemas. Sin JavaScript y con estilos de impresión. |
 
 Flujo: landing → crear cuenta (14 días de prueba) → panel → al vencer, muro de
-planes → activar → panel. «Salir» cierra la sesión y vuelve al acceso.
+planes → solicitar → aprobación del master → panel. La cuenta del autor es
+master ilimitada. «Salir» cierra la sesión y vuelve al acceso.
 
 ## 2. Qué hace el panel
 
@@ -132,10 +133,18 @@ contexto, no una variable del cálculo.
 | Planes | Prueba 14 días · Básico US$ 19/30 d · Pro US$ 49/30 d |
 | Vencimiento | El panel se bloquea con el muro de planes; los datos no se tocan |
 | Activación | **Simulada**: no hay pasarela de pago conectada (se avisa en pantalla) |
+| Aprobación | Las cuentas normales **solicitan** el plan; el master lo aprueba o rechaza desde «Solicitudes» |
+| Autor/master | La cuenta del autor tiene acceso **ilimitado**: nunca vence ni necesita plan |
 | Alcance | La cuenta vive en **este navegador**; no hay servidor ni sincronización |
 
 El muro también ofrece «Cerrar sesión» y explica que, al conectar una pasarela,
-esa misma pantalla sirve para cobrar.
+esa misma pantalla sirve para cobrar. La cuenta del autor se reconoce por la
+constante `CUENTAS_AUTOR`; las demás cuentas normales no pueden activar un plan
+directamente. Al abrir el muro ven un botón «Solicitar» y, cuando el master inicia
+sesión en el mismo navegador, ve la solicitud en su botón «Solicitudes». Desde
+allí la aprueba o la rechaza. La aprobación es local a las cuentas de ese
+navegador; para clientes en otros equipos habrá que conectar la Central de
+Suscripciones o un backend equivalente.
 
 ## 6. Diferencias con el app original
 
@@ -202,7 +211,7 @@ node build.mjs
 
 ```powershell
 node build.mjs
-node auditoria/auditar-predictor.mjs   # 190/190
+node auditoria/auditar-predictor.mjs   # 194/194
 node auditoria/auditar-paginas.mjs     # 21/21
 node auditoria/auditar-automatico.mjs  # 40/40 (sin navegador)
 node auditoria/humo-navegador.mjs      # 28/28 en Chrome real

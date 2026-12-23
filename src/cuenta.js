@@ -48,6 +48,15 @@ const PLANES = [
   }
 ];
 
+// La cuenta del autor es el perfil master: acceso ilimitado, sin vencimiento.
+// Se identifica por correo para que funcione también con cuentas ya creadas.
+const CUENTAS_AUTOR = ['racarnevalig@gmail.com'];
+const PLAN_AUTOR = { id: 'autor', nombre: 'Autor', precio: 0, dias: 0, lema: 'Cuenta del autor', rasgos: [] };
+
+function esCuentaAutor(correo) {
+  return CUENTAS_AUTOR.indexOf(String(correo || '').trim().toLowerCase()) >= 0;
+}
+
 const CLAVE_CUENTAS = 'predictor.cuentas.v1';
 const CLAVE_SESION = 'predictor.sesion.v1';
 const ITERACIONES = 120000;
@@ -121,7 +130,8 @@ const Cuenta = {
         : null;
       if (!crudo) return { version: 1, usuarios: [] };
       const datos = JSON.parse(crudo);
-      if (!datos || !Array.isArray(datos.usuarios)) return { version: 1, usuarios: [] };
+      if (!datos || !Array.isArray(datos.usuarios)) return { version: 1, usuarios: [], solicitudes: [] };
+      if (!Array.isArray(datos.solicitudes)) datos.solicitudes = [];
       return datos;
     } catch (e) {
       return { version: 1, usuarios: [] };
@@ -179,6 +189,7 @@ const Cuenta = {
     if (errores.length) return { ok: false, errores };
 
     const correo = String(datos.correo).trim().toLowerCase();
+    const autor = esCuentaAutor(correo);
     const sal = salAleatoria();
     const salRespuesta = salAleatoria();
     const ahora = new Date();
@@ -192,8 +203,9 @@ const Cuenta = {
       salRespuesta,
       respuestaHash: await derivarClave(String(datos.respuesta).trim().toLowerCase(), salRespuesta),
       creado: ahora.toISOString(),
-      plan: 'prueba',
-      vence: sumarDias(ahora, 14).toISOString(),
+      plan: autor ? 'autor' : 'prueba',
+      vence: autor ? null : sumarDias(ahora, 14).toISOString(),
+      master: autor,
       activaciones: []
     };
 
@@ -280,6 +292,9 @@ const Cuenta = {
 
   estado(usuario, ahora) {
     if (!usuario) return { estado: 'sin-cuenta', dias: 0, plan: null, vence: null };
+    if (esCuentaAutor(usuario.correo)) {
+      return { estado: 'ilimitada', dias: null, plan: 'autor', vence: null, autor: true };
+    }
     const dias = diasRestantes(usuario.vence, ahora);
     if (dias <= 0) return { estado: 'vencida', dias: 0, plan: usuario.plan, vence: usuario.vence };
     return {
@@ -291,6 +306,7 @@ const Cuenta = {
   },
 
   planPorId(id) {
+    if (id === 'autor') return PLAN_AUTOR;
     return PLANES.find((p) => p.id === id) || null;
   },
 
@@ -301,6 +317,9 @@ const Cuenta = {
     const datos = this.leer();
     const usuario = datos.usuarios.find((u) => u.id === usuarioId);
     if (!usuario) return { ok: false, error: 'La cuenta no existe.' };
+    if (esCuentaAutor(usuario.correo)) {
+      return { ok: false, error: 'La cuenta del autor tiene acceso ilimitado; no necesita activar un plan.' };
+    }
 
     const hoy = ahora ? new Date(ahora) : new Date();
     const base = new Date(usuario.vence).getTime() > hoy.getTime() ? new Date(usuario.vence) : hoy;
@@ -312,11 +331,104 @@ const Cuenta = {
     return { ok: true, usuario, suscripcion: this.estado(usuario, ahora) };
   },
 
+  /* ---------------------------------------------------------- aprobación de planes */
+
+  solicitarPlan(usuarioId, planId, ahora) {
+    const plan = this.planPorId(planId);
+    if (!plan || plan.id === 'prueba' || plan.id === 'autor') {
+      return { ok: false, error: 'Plan no válido.' };
+    }
+    const datos = this.leer();
+    const usuario = datos.usuarios.find((u) => u.id === usuarioId);
+    if (!usuario) return { ok: false, error: 'La cuenta no existe.' };
+    if (esCuentaAutor(usuario.correo)) {
+      return { ok: false, error: 'La cuenta del autor ya tiene acceso ilimitado.' };
+    }
+    if (datos.solicitudes.some((s) => s.usuarioId === usuarioId && s.estado === 'pendiente')) {
+      return { ok: false, error: 'Ya tienes una solicitud pendiente de aprobación.' };
+    }
+    const fecha = ahora ? new Date(ahora) : new Date();
+    const solicitud = {
+      id: 'sol-' + fecha.getTime().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36),
+      usuarioId,
+      planId: plan.id,
+      creado: fecha.toISOString(),
+      estado: 'pendiente'
+    };
+    datos.solicitudes.push(solicitud);
+    this.guardar(datos);
+    return { ok: true, solicitud };
+  },
+
+  solicitudPendiente(usuarioId) {
+    const datos = this.leer();
+    const solicitud = datos.solicitudes.find((s) => s.usuarioId === usuarioId && s.estado === 'pendiente');
+    if (!solicitud) return null;
+    const plan = this.planPorId(solicitud.planId);
+    return { ...solicitud, plan };
+  },
+
+  listarSolicitudes() {
+    const datos = this.leer();
+    return datos.solicitudes
+      .filter((s) => s.estado === 'pendiente')
+      .map((solicitud) => {
+        const usuario = datos.usuarios.find((u) => u.id === solicitud.usuarioId);
+        return {
+          ...solicitud,
+          plan: this.planPorId(solicitud.planId),
+          usuario: usuario ? { id: usuario.id, nombre: usuario.nombre, correo: usuario.correo } : null
+        };
+      });
+  },
+
+  resolverSolicitud(solicitudId, aprobar, ahora) {
+    const datos = this.leer();
+    const solicitud = datos.solicitudes.find((s) => s.id === solicitudId);
+    if (!solicitud) return { ok: false, error: 'Solicitud no encontrada.' };
+    if (solicitud.estado !== 'pendiente') {
+      return { ok: false, error: 'Esa solicitud ya fue resuelta.' };
+    }
+    const usuario = datos.usuarios.find((u) => u.id === solicitud.usuarioId);
+    if (!usuario) return { ok: false, error: 'La cuenta de la solicitud ya no existe.' };
+    const fecha = ahora ? new Date(ahora) : new Date();
+
+    if (!aprobar) {
+      solicitud.estado = 'rechazada';
+      solicitud.resuelto = fecha.toISOString();
+      this.guardar(datos);
+      return { ok: true, solicitud, usuario };
+    }
+
+    const plan = this.planPorId(solicitud.planId);
+    if (!plan || plan.id === 'prueba' || plan.id === 'autor') {
+      return { ok: false, error: 'Plan no válido.' };
+    }
+    if (esCuentaAutor(usuario.correo)) {
+      return { ok: false, error: 'La cuenta del autor no necesita planes.' };
+    }
+    const base = new Date(usuario.vence).getTime() > fecha.getTime() ? new Date(usuario.vence) : fecha;
+    usuario.plan = plan.id;
+    usuario.vence = sumarDias(base, plan.dias).toISOString();
+    usuario.activaciones = usuario.activaciones || [];
+    usuario.activaciones.push({ plan: plan.id, fecha: fecha.toISOString(), dias: plan.dias, simulado: true, aprobada: true });
+    solicitud.estado = 'aprobada';
+    solicitud.resuelto = fecha.toISOString();
+    this.guardar(datos);
+    return { ok: true, solicitud, usuario, suscripcion: this.estado(usuario, ahora) };
+  },
+
   baja(usuarioId) {
     const datos = this.leer();
+    const victima = datos.usuarios.find((u) => u.id === usuarioId);
+    if (!victima) return { ok: false, error: 'La cuenta no existe.' };
+    if (esCuentaAutor(victima.correo)) {
+      return { ok: false, error: 'La cuenta del autor no se puede eliminar.' };
+    }
     const antes = datos.usuarios.length;
     datos.usuarios = datos.usuarios.filter((u) => u.id !== usuarioId);
     if (datos.usuarios.length === antes) return { ok: false, error: 'La cuenta no existe.' };
+    datos.solicitudes = datos.solicitudes.filter((s) => s.usuarioId !== usuarioId);
     this.guardar(datos);
     this.cerrarSesion();
     return { ok: true };
@@ -327,7 +439,9 @@ const Cuenta = {
   derivar: derivarClave,
   formatearFecha,
   diasRestantes,
-  correoValido
+  correoValido,
+  esCuentaAutor,
+  CUENTAS_AUTOR
 };
 
 if (typeof globalThis !== 'undefined') {

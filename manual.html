@@ -794,11 +794,13 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
         <figcaption>Al vencer, el panel se bloquea con el muro de planes; los datos no se tocan.</figcaption>
       </figure>
 
-      <p>Al terminar la prueba, el panel queda cubierto por el muro de planes hasta que actives uno. La
-      activación de esta versión es <strong>de demostración</strong>: no hay pasarela de pago conectada, no se
-      cobra nada y la pantalla lo avisa. Cuando se conecte una pasarela, esa misma pantalla servirá para cobrar.</p>
-      <p>Los días que queden de un plan se suman al activar el siguiente. La cuenta y el diario nunca se borran
-      por un vencimiento.</p>
+      <p>Al terminar la prueba, el panel queda cubierto por el muro de planes. La cuenta del <strong>autor/master</strong>
+      tiene acceso ilimitado y no necesita activar ningún plan. Las demás cuentas solicitan el plan desde el muro
+      y el master debe aprobar o rechazar la solicitud; la activación de esta versión es
+      <strong>de demostración</strong>: no hay pasarela de pago conectada, no se cobra nada y la pantalla lo avisa.
+      Cuando se conecte una pasarela, esa misma pantalla servirá para cobrar.</p>
+      <p>Los días que queden de un plan se suman al aprobar el siguiente. La cuenta y el diario nunca se borran
+      por un vencimiento. Mientras el master no apruebe, la solicitud queda pendiente y no cambia el plan.</p>
     </section>
 
     <section id="datos">
@@ -843,7 +845,7 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
           <tr><td>El titular abre una página caída</td><td>El medio movió la nota.</td><td>Entra al sitio desde el enlace «CriptoNoticias» y búscala por título.</td></tr>
           <tr><td>No recuerdo la clave</td><td>—</td><td>Usa la pestaña <strong>Recuperar</strong> con tu pregunta secreta.</td></tr>
           <tr><td>El panel vuelve al acceso</td><td>La sesión de 12 horas caducó.</td><td>Ingresa de nuevo; los datos siguen en el navegador.</td></tr>
-          <tr><td>El muro no me deja pasar</td><td>La suscripción venció.</td><td>Activa un plan desde el muro (activación de demostración).</td></tr>
+          <tr><td>El muro no me deja pasar</td><td>La suscripción venció o la solicitud sigue pendiente.</td><td>Solicita un plan desde el muro; el master debe aprobarlo (activación de demostración).</td></tr>
           <tr><td>Perdí mi cuenta al cambiar de equipo</td><td>La cuenta es local.</td><td>Crea una cuenta nueva; no hay sincronización entre equipos.</td></tr>
           <tr><td>El backtest dice que faltan velas</td><td>El par o el marco tienen poco histórico.</td><td>Prueba otro marco o ejecútalo con el modo demostración.</td></tr>
         </tbody>

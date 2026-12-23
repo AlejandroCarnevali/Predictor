@@ -1866,8 +1866,13 @@ await prueba('el muro de pago responde al clic cuando la suscripción venció', 
   const manejadores = integracion.oyentes.get('click') || [];
   manejadores.forEach((fn) => fn(evento));
 
-  igual(II.estado.suscripcion.plan, 'pro', 'plan activado desde el muro');
-  igual(II.estado.muro, false, 'muro cerrado');
+  igual(II.estado.suscripcion.plan, 'prueba', 'no activa el plan sin aprobación');
+  const pendiente = CI.solicitudPendiente(usuario.id);
+  afirmar(pendiente && pendiente.planId === 'pro', 'solicitud pendiente desde el muro');
+  igual(CI.resolverSolicitud(pendiente.id, true).ok, true, 'el master aprueba');
+  const usuarioAprobado = CI.buscar('ana@ejemplo.com');
+  igual(CI.estado(usuarioAprobado).plan, 'pro', 'plan activado tras aprobar');
+  igual(CI.estado(usuarioAprobado).estado, 'activa', 'cuenta activa');
 });
 
 await prueba('las pestañas de Educación cambian de sección en el DOM', () => {
@@ -2266,14 +2271,20 @@ await prueba('el resultado del backtest pinta tabla y curva', () => {
   afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
 });
 
-await prueba('activar un plan desde la interfaz actualiza la cuenta', () => {
+await prueba('solicitar un plan desde la interfaz requiere aprobación', () => {
   I.estado.usuario = C.buscar('ana@ejemplo.com');
   I.estado.suscripcion = C.estado(I.estado.usuario);
   I.estado.muro = true;
   const ok = I.Acciones['activar-plan']('basico');
-  igual(ok, true, 'activación');
-  igual(I.estado.suscripcion.plan, 'basico', 'plan nuevo');
-  igual(I.estado.muro, false, 'muro cerrado');
+  igual(ok, true, 'solicitud enviada');
+  igual(I.estado.suscripcion.plan, 'pro', 'el plan no cambia hasta aprobar');
+  const pendiente = C.solicitudPendiente(I.estado.usuario.id);
+  afirmar(pendiente && pendiente.planId === 'basico', 'solicitud pendiente del plan básico');
+  igual(C.resolverSolicitud(pendiente.id, true).ok, true, 'aprobación');
+  I.estado.usuario = C.buscar('ana@ejemplo.com');
+  I.estado.suscripcion = C.estado(I.estado.usuario);
+  igual(I.estado.suscripcion.plan, 'basico', 'plan activado tras aprobar');
+  I.estado.muro = false;
 });
 
 await prueba('el backtest corre sobre datos de demostración', async () => {
@@ -2291,6 +2302,58 @@ await prueba('salir de la cuenta limpia la sesión', () => {
   igual(I.estado.usuario, null, 'sin usuario');
   igual(I.estado.suscripcion, null, 'sin suscripción');
   igual(base.sandbox.Cuenta.sesionActiva(), null, 'sin sesión');
+});
+
+await prueba('la cuenta del autor es master ilimitada y no vence', async () => {
+  const r = await C.registrar({
+    nombre: 'Alejandro Carnevali', correo: 'racarnevalig@gmail.com', clave: 'Clave1234',
+    repetida: 'Clave1234', pregunta: '¿Ciudad donde naciste?', respuesta: 'Caracas'
+  });
+  igual(r.ok, true, 'registro del autor');
+  igual(r.usuario.master, true, 'marcado como master');
+  igual(r.usuario.plan, 'autor', 'plan del autor');
+  igual(C.estado(r.usuario).estado, 'ilimitada', 'estado ilimitado');
+  igual(C.estado({ ...r.usuario, vence: new Date(Date.now() - 86400000).toISOString() }).estado, 'ilimitada', 'sigue ilimitada con fecha vencida');
+  igual(C.activarPlan(r.usuario.id, 'pro').ok, false, 'no requiere ni permite activar un plan');
+  igual(C.baja(r.usuario.id).ok, false, 'no se puede eliminar');
+  afirmar(C.sesionActiva() && C.sesionActiva().suscripcion.estado === 'ilimitada', 'la sesión del autor es ilimitada');
+});
+
+await prueba('la ficha del autor muestra Master Ilimitada con acceso a solicitudes', () => {
+  const u = C.buscar('racarnevalig@gmail.com');
+  const v = I.Vistas.cuenta({ usuario: u, suscripcion: C.estado(u) });
+  afirmar(v.includes('Master · Ilimitada'), 'muestra perfil master ilimitado');
+  afirmar(v.includes('Solicitudes'), 'ofrece revisar solicitudes');
+  igual(v.includes('>Plan</button>'), false, 'no ofrece comprar planes');
+});
+
+await prueba('la interfaz del autor abre solicitudes y no activa planes', () => {
+  I.estado.usuario = C.buscar('racarnevalig@gmail.com');
+  I.estado.suscripcion = C.estado(I.estado.usuario);
+  I.estado.muro = false;
+  I.Acciones.planes();
+  igual(I.estado.muro, true, 'abre el panel de solicitudes');
+  afirmar(I.Vistas.muro(I.estado).includes('Solicitudes de suscripción'), 'título de solicitudes');
+  igual(I.Acciones['activar-plan']('pro'), false, 'rechaza activar un plan');
+});
+
+await prueba('el master aprueba y rechaza solicitudes de plan', () => {
+  const ana = C.buscar('ana@ejemplo.com');
+  const peticion = C.solicitarPlan(ana.id, 'pro');
+  afirmar(peticion.ok, 'solicitud creada');
+  I.estado.usuario = C.buscar('racarnevalig@gmail.com');
+  I.estado.suscripcion = C.estado(I.estado.usuario);
+  I.estado.muro = true;
+  const vista = I.Vistas.muro(I.estado);
+  afirmar(vista.includes('solicitud-aprobar'), 'botón aprobar');
+  afirmar(vista.includes('solicitud-rechazar'), 'botón rechazar');
+  igual(I.Acciones['solicitud-aprobar'](peticion.solicitud.id), true, 'aprobada por el master');
+  igual(C.buscar('ana@ejemplo.com').plan, 'pro', 'plan activado tras aprobar');
+  const rechazo = C.solicitarPlan(ana.id, 'basico');
+  afirmar(rechazo.ok, 'segunda solicitud creada');
+  igual(I.Acciones['solicitud-rechazar'](rechazo.solicitud.id), true, 'rechazada por el master');
+  igual(C.buscar('ana@ejemplo.com').plan, 'pro', 'el rechazo no cambia el plan');
+  igual(C.solicitudPendiente(ana.id), null, 'sin solicitudes pendientes');
 });
 
 /* ------------------------------------------------------------ resumen */
