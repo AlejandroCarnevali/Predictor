@@ -312,8 +312,10 @@ navegador o el PC estén encendidos. El script
 [`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) escanea
 los **20 pares activos** de `Panel.PARES` en 15m con la lectura multi-marco de
 Botsito (15m, 1h y 4h) y los ordena por fuerza/confianza. El mensaje contiene el
-ranking completo de los 20 pares (Comprar/Vender/Esperar, fuerza y confianza) y
-el detalle de entrada, stop y objetivo de las cinco señales de mayor confianza.
+ranking completo de los 20 pares en un bloque monoespaciado con columnas
+alineadas (Comprar/Vender/Esperar, fuerza y confianza) y el detalle de entrada,
+stop y objetivo de las cinco señales de mayor confianza, con cada nivel en su
+línea.
 Ya no consulta el motor `Predictor-Automatico` ni envía bloques exclusivos de
 BTC/USDT o LTC/USDT; ambos entran en la lista como un par más.
 
