@@ -1,6 +1,7 @@
 /* Predictor Automático — interfaz del motor.
    Sin dependencias: un solo archivo, sin frameworks ni recursos externos.
-   Habla con el servidor local del motor (predictor_automatico.servidor). */
+   Habla con el servidor local del motor (predictor_automatico.servidor) o con
+   la API en la nube de GitHub Actions cuando se sirve desde Predictor. */
 (function () {
   'use strict';
 
@@ -32,6 +33,7 @@
     ocupado: false,
     error: '',
     conectado: false,
+    nube: false,
     cargando: true
   };
 
@@ -128,7 +130,7 @@
     if (E.conectado) {
       const activo = E.resumen && E.resumen.motor && E.resumen.motor.activo;
       caja.innerHTML = '<span class="auto-punto ok"></span> ' +
-        (activo ? 'motor en marcha' : 'motor conectado');
+        (E.nube ? 'nube · simulación' : (activo ? 'motor en marcha' : 'motor conectado'));
     } else {
       caja.innerHTML = '<span class="auto-punto mal"></span> motor no disponible';
     }
@@ -231,7 +233,10 @@
     const bot = r.bot || {};
 
     let acciones = '';
-    if (activo) {
+    if (E.nube) {
+      acciones = '<span class="chip">Nube · simulación</span>' +
+        '<button type="button" class="boton" data-accion="refrescar">Actualizar</button>';
+    } else if (activo) {
       acciones = '<button type="button" class="boton-peligro" data-accion="detener">Detener el bot</button>' +
         '<button type="button" class="boton" data-accion="cerrar">Cerrar la posición</button>';
     } else {
@@ -386,7 +391,9 @@
       '</div>';
 
     let controles;
-    if (activo) {
+    if (E.nube) {
+      controles = '<div class="auto-aviso bien"><b>Simulación en la nube</b><p>El motor corre automáticamente en GitHub Actions en modo papel. No se enciende ni se apaga desde aquí.</p></div>';
+    } else if (activo) {
       controles = '<button type="button" class="boton-peligro" data-accion="detener">Detener</button>' +
         '<button type="button" class="boton" data-accion="detener-cerrar">Detener y cerrar la posición</button>';
     } else {
@@ -413,7 +420,10 @@
       '</tbody></table>' +
       '<div class="auto-acciones" style="margin-top:14px">' + controles + '</div></div>';
 
-    const seguro = '<div class="auto-bloque"><h2>Antes de encender en real</h2>' +
+    const seguro = E.nube ? '<div class="auto-bloque"><h2>Modo nube</h2>' +
+      '<p class="auto-sub">La simulación corre automáticamente en GitHub Actions cada pocos minutos.</p>' +
+      '<div class="auto-aviso ojo"><b>Órdenes reales desactivadas</b><p>Esta fase no envía órdenes. Para operar en real hará falta un servidor siempre encendido y credenciales guardadas como secretos.</p></div></div>' :
+      '<div class="auto-bloque"><h2>Antes de encender en real</h2>' +
       '<p class="auto-sub">El modo real tiene tres cerraduras. Las tres tienen que estar abiertas, y el panel no las abre por ti.</p>' +
       '<table class="auto-tabla"><thead><tr><th>Cerraduda</th><th>Estado</th></tr></thead><tbody>' +
       '<tr><td>El bot declara <b>modo real</b> en su archivo</td><td>' + (bot.modo === 'live' ? 'sí' : 'no') + '</td></tr>' +
@@ -437,7 +447,9 @@
     const activo = !!(r.motor && r.motor.activo);
     const diario = E.diario || r.diario || {};
 
-    const freno = '<div class="auto-bloque"><h2>Freno de emergencia</h2>' +
+    const freno = E.nube ? '<div class="auto-bloque"><h2>Gestión en la nube</h2>' +
+      '<p class="auto-sub">La simulación corre automáticamente en GitHub Actions. El freno de emergencia y los controles manuales se habilitarán en la fase de servidor dedicado.</p></div>' :
+      '<div class="auto-bloque"><h2>Freno de emergencia</h2>' +
       '<p class="auto-sub">Detiene el bot al instante y le impide volver a operar hasta que lo liberes.' +
       ' Funciona aunque cierres el navegador: se guarda en el disco.</p>' +
       (interruptor.active
@@ -447,7 +459,7 @@
           '<div class="auto-acciones"><button type="button" class="boton-peligro" data-accion="kill">Activar el freno</button></div>') +
       '</div>';
 
-    const cierre = '<div class="auto-bloque"><h2>Cerrar todo</h2>' +
+    const cierre = E.nube ? '' : '<div class="auto-bloque"><h2>Cerrar todo</h2>' +
       '<p class="auto-sub">Vende la posición abierta y cancela las órdenes de este bot.' +
       ' No toca las órdenes que hayas puesto tú a mano.</p>' +
       '<div class="auto-acciones"><button type="button" class="boton-peligro" data-accion="cerrar"' +
@@ -464,7 +476,7 @@
       '<div class="auto-acciones"><button type="button" class="boton" data-accion="verificar">Verificar y ver los últimos 40</button></div>' +
       '</div>';
 
-    const cuenta = E.cuenta
+    const cuenta = E.nube ? '' : E.cuenta
       ? (E.cuenta.ok
         ? '<div class="auto-bloque"><h2>Tu cuenta de Binance</h2>' +
           '<p class="auto-sub">' + esc(E.cuenta.tipo || '') + ' · firma ' + esc(E.cuenta.firma || '') + '</p>' +
@@ -487,7 +499,7 @@
           '<div class="auto-aviso info"><b>No se pudo consultar</b><p>' + esc(E.cuenta.motivo || '') + '</p></div></div>')
       : '';
 
-    const credenciales = '<div class="auto-bloque"><h2>Credenciales</h2>' +
+    const credenciales = E.nube ? '' : '<div class="auto-bloque"><h2>Credenciales</h2>' +
       '<p class="auto-sub">Las claves se leen del archivo .env o del entorno del sistema.' +
       ' Nunca se guardan en el historial, en la configuración de los bots ni en esta página.</p>' +
       '<div class="auto-kpis">' +
@@ -611,7 +623,7 @@
         esc(E.botsitoRespuesta.texto || '') + '</div>'
       : '';
 
-    const preguntar = '<div class="auto-bloque"><h2>Pregúntale a Botsito</h2>' +
+    const preguntar = E.nube ? '' : '<div class="auto-bloque"><h2>Pregúntale a Botsito</h2>' +
       '<p class="auto-sub">Responde con esta misma lectura. Sin modelo externo, usa la voz local.</p>' +
       '<div class="auto-pregunta">' +
       '<input class="campo" id="botsito-pregunta" type="text" maxlength="500" autocomplete="off" ' +
@@ -666,6 +678,7 @@
   async function cargarBots() {
     const datos = await api('/api/bots');
     E.bots = datos.bots || [];
+    E.nube = !!datos.nube;
     if (!E.bot) {
       const guardado = window.localStorage ? window.localStorage.getItem(CLAVE_BOT) : null;
       const existe = guardado && E.bots.some(function (b) { return b.nombre === guardado; });
@@ -697,6 +710,12 @@
   }
 
   async function accion(nombre, valor) {
+    const mutantes = ['iniciar', 'iniciar-real', 'detener', 'detener-cerrar', 'cerrar', 'kill', 'unkill', 'reiniciar', 'preguntar'];
+    if (E.nube && mutantes.indexOf(nombre) >= 0) {
+      avisar('info', 'Bot en la nube', 'La simulación corre en GitHub Actions; no se enciende ni se apaga desde este panel.');
+      return;
+    }
+
     if (nombre === 'vista') {
       E.vista = valor;
       limpiarAviso();
@@ -926,7 +945,7 @@
       if (E.ocupado) return;
       if (E.vista === 'botsito') return;
       refrescar(true);
-    }, 6000);
+    }, E.nube ? 30000 : 6000);
   }
 
   /* -------------------------------------------------------------------- tema */

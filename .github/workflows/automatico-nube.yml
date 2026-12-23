@@ -1,0 +1,59 @@
+name: Bot automático en la nube
+
+on:
+  schedule:
+    # Cada 5 minutos (UTC). GitHub puede retrasar el inicio; es el motor en papel.
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: automatico-nube
+  cancel-in-progress: false
+
+jobs:
+  simular:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar Predictor
+        uses: actions/checkout@v4
+
+      - name: Descargar la rama de estado del panel
+        uses: actions/checkout@v4
+        with:
+          ref: automatico-nube
+          path: estado-repo
+          fetch-depth: 1
+
+      - name: Descargar Predictor Automático
+        uses: actions/checkout@v4
+        with:
+          repository: AlejandroCarnevali/Predictor-Automatico
+          ref: main
+          path: motor
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Ejecutar la simulación en papel
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: python automatizacion/automatico_nube.py --motor motor --estado estado-repo/estado
+
+      - name: Guardar el estado del panel
+        working-directory: estado-repo
+        run: |
+          git config user.name "Predictor Cloud Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add estado
+          if git diff --cached --quiet; then
+            echo "Sin cambios de estado"
+          else
+            git commit -m "chore: actualizar simulación del bot automático"
+            git push origin HEAD:automatico-nube
+          fi
