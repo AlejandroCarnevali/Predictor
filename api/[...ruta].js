@@ -28,6 +28,8 @@ const GITHUB_TOKEN = process.env.PREDICTOR_GITHUB_TOKEN
   || process.env.GITHUB_TOKEN
   || process.env.GH_TOKEN
   || process.env.GITHUB_PAT
+  || process.env.Predictor
+  || process.env.PREDICTOR
   || '';
 const CACHE_MS = 15000;
 let cache = { at: 0, data: null };
