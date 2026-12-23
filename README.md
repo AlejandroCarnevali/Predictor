@@ -369,8 +369,16 @@ responde en `/api/*` con la misma forma que el servidor local.
 - **Sin claves ni órdenes reales.** El script
   [`automatizacion/automatico_nube.py`](automatizacion/automatico_nube.py) elimina
   las variables de Binance del entorno y ejecuta solo `paper`.
-- **Solo lectura.** El panel oculta encender, detener, freno, cierre y reinicio.
-  Las rutas de control no están habilitadas en la nube; esta fase no opera.
+- **Selección de pares en la nube.** En «Elegir bot» hay un selector para cada uno
+  de los cinco bots con los 20 pares. La selección se guarda en `pares.json` de la
+  rama `automatico-config` y el flujo descarga esa rama y aplica un par por bot.
+  El panel guarda con un token de GitHub de alcance fino para Predictor
+  (`Contents: Read and write`) que el dueño pega una vez; el token queda en el
+  `localStorage` del navegador y no pasa por Vercel. Sin token se ve la selección
+  pero no se guarda. El cambio se aplica en la siguiente corrida.
+- **Solo lectura operativa.** El panel oculta encender, detener, freno, cierre y
+  reinicio. Las rutas de control no están habilitadas en la nube; esta fase no
+  opera.
 - **Cada 5 minutos (UTC).** GitHub puede retrasar o agrupar el cron; no es un
   proceso continuo. Además se refresca cuando termina el radar de Telegram
   (`workflow_run`), que sirve de respaldo. Para dinero real hace falta un servidor

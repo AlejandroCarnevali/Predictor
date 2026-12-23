@@ -32,6 +32,13 @@ jobs:
           path: estado-repo
           fetch-depth: 1
 
+      - name: Descargar la selección de pares
+        uses: actions/checkout@v4
+        with:
+          ref: automatico-config
+          path: config-repo
+          fetch-depth: 1
+
       - name: Descargar Predictor Automático
         uses: actions/checkout@v4
         with:
@@ -47,7 +54,7 @@ jobs:
       - name: Ejecutar la simulación en papel
         env:
           PYTHONUNBUFFERED: '1'
-        run: python automatizacion/automatico_nube.py --motor motor --estado estado-repo/estado
+        run: python automatizacion/automatico_nube.py --motor motor --estado estado-repo/estado --pares config-repo/pares.json
 
       - name: Guardar el estado del panel
         working-directory: estado-repo

@@ -600,6 +600,20 @@
 
 .auto-pie-nota a { color: var(--acento); }
 
+/* selección de pares del bot en la nube */
+.auto-pares { display: grid; gap: 10px; margin-top: 12px; max-width: 760px; }
+.auto-par-fila {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(160px, 240px);
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.auto-par-fila > span { color: var(--tenue); font-weight: 600; }
+.auto-par-fila select.campo { width: 100%; }
+.auto-pares-acciones { display: flex; gap: 10px; flex-wrap: wrap; }
+.auto-pares .auto-sub { margin: 4px 0 0; }
+
 /* Panel incrustado dentro del dashboard principal de Predictor. */
 .embebido, .embebido body { height: auto; }
 .embebido .marco { min-height: 0; }
@@ -613,4 +627,5 @@
   .auto-tab { padding: 9px 14px; font-size: 13px; }
   .auto-eventos li { grid-template-columns: 1fr; gap: 3px; }
   .auto-kpi b { font-size: 18px; }
+  .auto-par-fila { grid-template-columns: 1fr; gap: 4px; }
 }

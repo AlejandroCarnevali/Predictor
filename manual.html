@@ -928,13 +928,20 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       <ul>
         <li><strong>Resumen</strong>: si el bot está trabajando, el precio, la cartera y la última señal con su motivo.</li>
         <li><strong>Botsito</strong>: el asistente que lee el mercado en varios marcos y te da indicación, niveles, razones y respuestas a preguntas (las preguntas se atienden con el motor local).</li>
-        <li><strong>Elegir bot</strong>: cinco bots ya configurados. El botón «Probar en el pasado» corre la simulación sobre mil velas reales.</li>
+        <li><strong>Elegir bot</strong>: cinco bots ya configurados y, en la nube, un selector para asignar a cada uno un par de los 20. El botón «Probar en el pasado» corre la simulación sobre mil velas reales.</li>
         <li><strong>Encender</strong>: en el motor local arranca en simulación. En la nube ya corre en papel cada pocos minutos y los controles aparecen desactivados.</li>
         <li><strong>Seguridad</strong>: con el motor local, freno de emergencia, cierre de todo, historial y permisos de la clave; en la nube solo se muestra el historial.</li>
       </ul>
       <p>En la nube las pantallas muestran el estado, Botsito, el backtest y el historial, pero
       encender, detener, frenar, cerrar o reiniciar no están disponibles: la simulación no se
       controla desde la web y no envía órdenes.</p>
+      <p><strong>Selección de pares en la nube:</strong> en «Elegir bot», el dueño del proyecto puede
+      asignar a cada uno de los cinco bots un par distinto de los 20. La elección se guarda en la
+      rama <code>automatico-config</code> de GitHub y se aplica en la próxima corrida. Para guardarla
+      hay que pegar un token de GitHub de alcance fino con permiso <strong>Contents: Read and write</strong>
+      sobre el repositorio Predictor; el token queda solo en el navegador. Sin token se ve la
+      selección actual, pero no se puede guardar. Los demás controles de encendido, freno y cierre
+      siguen desactivados en la nube.</p>
 
       <h3>Simulación primero, real después</h3>
       <p>La simulación usa <strong>precios reales de Binance</strong> y dinero imaginario: sirve
