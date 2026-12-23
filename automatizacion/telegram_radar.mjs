@@ -75,9 +75,12 @@ function escaparHtml(texto) {
 
 // Telegram no permite color por palabra en el texto de un bot. Usamos un
 // marcador de color y negrita; la API solo admite estilos como <b>, <i>, etc.
+function iconoAccion(accion) {
+  return accion === 'comprar' ? '🟢' : accion === 'vender' ? '🔴' : '⚪';
+}
+
 function marcaAccion(accion, etiqueta) {
-  const color = accion === 'comprar' ? '🟢' : accion === 'vender' ? '🔴' : '⚪';
-  return color + ' <b>' + escaparHtml(etiqueta || accion || 'Sin lectura') + '</b>';
+  return iconoAccion(accion) + ' <b>' + escaparHtml(etiqueta || accion || 'Sin lectura') + '</b>';
 }
 
 function esChatGrupal(destino) {
@@ -217,23 +220,34 @@ function construirMensaje(lecturas, meta, P, ahora) {
       (meta && meta.totalPares && meta.totalPares !== orden.length ? ' (de ' + meta.totalPares + ' pares)' : '') + '.');
     lineas.push('');
     lineas.push('Ranking de los ' + ((meta && meta.totalPares) || orden.length) + ' pares:');
-    orden.forEach((l, i) => {
-      const fuerza = Number.isFinite(l.fuerza) ? l.fuerza : '—';
-      lineas.push((i + 1) + '. ' + escaparHtml(l.simbolo) + ' — ' + marcaAccion(l.accion, l.etiqueta) +
-        ' · ' + fuerza + '/100' + (l.confianza ? ' (' + escaparHtml(l.confianza) + ')' : ''));
+    const anchoPar = Math.max(...orden.map((l) => String(l.simbolo).length));
+    const anchoAccion = Math.max(...orden.map((l) => String(l.etiqueta || l.accion || 'Sin lectura').length));
+    const filasRanking = orden.map((l, i) => {
+      const numero = String(i + 1).padStart(2, ' ');
+      const par = String(l.simbolo).padEnd(anchoPar, ' ');
+      const etiqueta = String(l.etiqueta || l.accion || 'Sin lectura');
+      const accion = iconoAccion(l.accion) + ' ' + etiqueta.padEnd(anchoAccion, ' ');
+      const fuerza = String(Number.isFinite(l.fuerza) ? l.fuerza : '—').padStart(3, ' ');
+      return numero + '. ' + par + ' — ' + accion + ' · ' + fuerza + '/100' +
+        (l.confianza ? ' (' + l.confianza + ')' : '');
     });
+    // El ranking va en <pre>: Telegram no alinea columnas con proporcional.
+    lineas.push('<pre>' + filasRanking.join('\n') + '</pre>');
 
     if (claras.length) {
       lineas.push('');
       lineas.push('<b>Detalle de las ' + Math.min(5, claras.length) + ' de mayor confianza:</b>');
+      lineas.push('');
       for (const l of claras.slice(0, 5)) {
         const entrada = Array.isArray(l.entrada) && l.entrada.length >= 2
           ? P.Formato.precio(l.entrada[0]) + '–' + P.Formato.precio(l.entrada[1])
           : '—';
         lineas.push('• ' + escaparHtml(l.simbolo) + ' · ' + marcaAccion(l.accion, l.etiqueta) +
           ' · ' + l.fuerza + '/100 (' + escaparHtml(l.confianza || '—') + ')');
-        lineas.push('  🔵 <b>Entrada:</b> ' + entrada + ' · 🔴 <b>Stop:</b> ' +
-          P.Formato.precio(l.stop) + ' · 🟢 <b>Objetivo:</b> ' + P.Formato.precio(l.objetivo));
+        lineas.push('🔵 <b>Entrada:</b> ' + entrada + ' ·');
+        lineas.push('🔴 <b>Stop:</b> ' + P.Formato.precio(l.stop) + ' ·');
+        lineas.push('🟢 <b>Objetivo:</b> ' + P.Formato.precio(l.objetivo));
+        lineas.push('');
       }
     } else {
       lineas.push('');
