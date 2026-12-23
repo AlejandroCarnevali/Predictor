@@ -155,14 +155,18 @@ async function predecirWeb() {
   const estrategia = P.ESTRATEGIAS.find((e) => e.id === WEB_ESTRATEGIA);
 
   const lineas = [
-    '📊 Predictor Cripto · ' + WEB_SIMBOLO + ' · ' + WEB_MARCO,
+    '📊 Predictor Cripto',
+    'PAR: ' + WEB_SIMBOLO,
+    'Temporalidad: ' + WEB_MARCO,
     etiquetaSesgo(diagnostico.direccion) + ' · Confianza ' + diagnostico.confianza + ' %',
+    '',
     diagnostico.texto,
-    'Precio ' + P.Formato.precio(ultima.cierre) +
-      ' · TP ' + P.Formato.precio(niveles.tp) +
-      ' · SL ' + P.Formato.precio(niveles.sl),
-    'Soporte ' + P.Formato.precio(soporteResistencia.soporte) +
-      ' · Resistencia ' + P.Formato.precio(soporteResistencia.resistencia),
+    '',
+    'Precio: ' + P.Formato.precio(ultima.cierre),
+    'TP: ' + P.Formato.precio(niveles.tp) + ' · SL: ' + P.Formato.precio(niveles.sl),
+    'Soporte: ' + P.Formato.precio(soporteResistencia.soporte) +
+      ' · Resistencia: ' + P.Formato.precio(soporteResistencia.resistencia),
+    '',
     'Señal (' + (estrategia ? estrategia.nombre : WEB_ESTRATEGIA) + '): ' +
       (senal
         ? (senal.accion === 'LONG' ? 'LONG' : 'SHORT') + ' — ' + limpiar(senal.motivo, 160)
@@ -300,20 +304,23 @@ async function predecirMotor() {
     }
     const b = lectura.datos;
     const ind = b.indicacion || {};
+    const etiqueta = b.etiqueta || ind.etiqueta || b.accion || 'Sin lectura';
+    const fuerza = b.fuerza ?? ind.fuerza;
     lineas.push(
       '• ' + parBonito(b.simbolo || bot.simbolo) + ' ' + (b.intervalo || bot.intervalo) +
-      ' — ' + (b.etiqueta || ind.etiqueta || b.accion || '—') +
-      ' · fuerza ' + (b.fuerza ?? ind.fuerza ?? '—') + '/100' +
+      ' — ' + etiqueta +
+      ' · fuerza ' + (fuerza !== undefined && fuerza !== null ? fuerza : '—') + '/100' +
       ' · dirección ' + (b.direccion || ind.direccion || '—')
     );
     const zona = ind.entrada && ind.entrada.zona;
     if (Array.isArray(zona) && zona.length >= 2) {
       lineas.push(
-        '  Entrada ' + zona[0] + '–' + zona[1] +
-        ' · Stop ' + (ind.stop && ind.stop.precio !== undefined ? ind.stop.precio : '—') +
-        ' · Objetivo ' + (ind.objetivo && ind.objetivo.precio !== undefined ? ind.objetivo.precio : '—')
+        '  Entrada: ' + zona[0] + '–' + zona[1] +
+        ' · Stop: ' + (ind.stop && ind.stop.precio !== undefined ? ind.stop.precio : '—') +
+        ' · Objetivo: ' + (ind.objetivo && ind.objetivo.precio !== undefined ? ind.objetivo.precio : '—')
       );
     }
+    lineas.push('');
   }
 
   lineas.push('Señales por bot:');
