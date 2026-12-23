@@ -386,9 +386,10 @@ responde en `/api/*` con la misma forma que el servidor local.
 
 La sección **Reporte de aciertos** del panel principal (`#panel-aciertos`) lee
 `/api/aciertos`, que sirve el estado de la rama `telegram-estado`. El radar
-registra las señales claras (Comprar/Vender) de los 20 pares, sin duplicar una
-señal mientras siga pendiente la misma combinación de par y dirección. Cada una
-se evalúa **una hora después** de emitida:
+registra únicamente las señales claras (Comprar/Vender) de **confianza alta** de
+los 20 pares; las medias y bajas se excluyen. No se duplica una señal mientras
+siga pendiente la misma combinación de par y dirección. Cada una se evalúa
+**una hora después** de emitida:
 
 - **acierto** si el precio cierra en la dirección indicada;
 - **fallo** si cierra en contra;
@@ -396,8 +397,10 @@ se evalúa **una hora después** de emitida:
 - **sin datos** si la vela objetivo no está disponible.
 
 El reporte muestra aciertos, fallos, tasa, pendientes, desglose por confianza
-(alta/media), tabla por par y últimas señales. Empieza vacío y se llena con las
+(solo alta), tabla por par y últimas señales. Empieza vacío y se llena con las
 corridas reales del radar; no se rellenan cifras a mano. El panel refresca la
 consulta cada 5 minutos y ofrece «Actualizar reporte». La rama de estado se
-reemplaza con un único commit por ejecución, igual que `automatico-nube`.
+reemplaza con un único commit por ejecución, igual que `automatico-nube`. Al
+cambiar el criterio a solo confianza alta se reinició el reporte para no mezclar
+las señales medias que se habían contabilizado antes.
 

@@ -261,7 +261,7 @@ function construirMensaje(lecturas, meta, P, ahora) {
   }
 
   lineas.push('');
-  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos está en el dashboard de Predictor.');
+  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos del dashboard usa solo las señales de confianza alta.');
   lineas.push('Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.');
 
   return lineas.join('\n');
@@ -364,6 +364,8 @@ function evaluarPendientes(reporte, velasPorPar, ahora) {
 function agregarSenales(reporte, lecturas) {
   for (const lectura of ordenarLecturas(lecturas)) {
     if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') continue;
+    // El reporte mide únicamente las señales de mayor confianza (alta).
+    if (lectura.confianza !== 'alta') continue;
     if (!Number.isFinite(lectura.velaHora)) continue;
     if (reporte.pendientes.some((p) => p.simbolo === lectura.simbolo && p.accion === lectura.accion)) continue;
 
