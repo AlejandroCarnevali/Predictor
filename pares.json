@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "disponibles": [
+    "BTC/USDT",
+    "ETH/USDT",
+    "BNB/USDT",
+    "SOL/USDT",
+    "XRP/USDT",
+    "ADA/USDT",
+    "AVAX/USDT",
+    "DOGE/USDT",
+    "TRX/USDT",
+    "DOT/USDT",
+    "LINK/USDT",
+    "POL/USDT",
+    "SHIB/USDT",
+    "LTC/USDT",
+    "BCH/USDT",
+    "ICP/USDT",
+    "NEAR/USDT",
+    "UNI/USDT",
+    "XLM/USDT",
+    "ATOM/USDT"
+  ],
+  "seleccion": {
+    "bollinger-rsi": "LTC/USDT",
+    "bollinger-rsi-5m": "LTC/USDT",
+    "bollinger-rsi-rebound": "LTC/USDT",
+    "ema-cross": "LTC/USDT",
+    "momentum": "LTC/USDT"
+  }
+}
