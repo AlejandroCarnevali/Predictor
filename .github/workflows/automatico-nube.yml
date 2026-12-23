@@ -50,10 +50,13 @@ jobs:
         run: |
           git config user.name "Predictor Cloud Bot"
           git config user.email "bot@users.noreply.github.com"
+          # La rama es un espejo del estado actual: no acumulamos un commit cada 5 min.
+          git checkout --orphan estado-actual
+          git rm -rf --cached .
           git add estado
           if git diff --cached --quiet; then
             echo "Sin cambios de estado"
           else
-            git commit -m "chore: actualizar simulación del bot automático"
-            git push origin HEAD:automatico-nube
+            git commit -m "chore: estado actual del bot automático"
+            git push --force origin HEAD:automatico-nube
           fi
