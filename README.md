@@ -196,7 +196,7 @@ predictor/
 │   ├── automatico.css       ← estilos propios del panel automático
 │   └── acceso.js            ← lógica de las tres pestañas
 ├── auditoria/
-│   ├── auditar-predictor.mjs← 194 pruebas del panel
+│   ├── auditar-predictor.mjs← 195 pruebas del panel
 │   ├── auditar-paginas.mjs  ← 22 pruebas de landing, acceso, manual y panel
 │   ├── auditar-automatico.mjs ← 40 pruebas del panel automático (DOM simulado)
 │   ├── humo-navegador.mjs   ← 28 comprobaciones en Chrome real
@@ -215,7 +215,7 @@ node build.mjs
 
 ```powershell
 node build.mjs
-node auditoria/auditar-predictor.mjs   # 194/194
+node auditoria/auditar-predictor.mjs   # 195/195
 node auditoria/auditar-paginas.mjs     # 22/22
 node auditoria/auditar-automatico.mjs  # 40/40 (sin navegador)
 node auditoria/humo-navegador.mjs      # 28/28 en Chrome real
@@ -304,29 +304,32 @@ Node 24 y Python con Pillow/numpy; no hace falta ffmpeg) y se verifica desde
 `videos-instagram/fuente/` con `node verificar-videos.mjs` (3/3) y
 `python verificar-carruseles.py` (21 slides, 3 hojas, 3 portadas).
 
-## 13. Radar de Telegram (24/7)
+## 13. Radar de Telegram (20 pares)
 
 El flujo [`.github/workflows/telegram.yml`](.github/workflows/telegram.yml)
 corre en GitHub Actions (cada 15 minutos y también a mano) sin depender de que el
 navegador o el PC estén encendidos. El script
-[`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) calcula:
+[`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) escanea
+los **20 pares activos** de `Panel.PARES` en 15m con la lectura multi-marco de
+Botsito (15m, 1h y 4h) y los ordena por fuerza/confianza. El mensaje contiene el
+ranking completo de los 20 pares (Comprar/Vender/Esperar, fuerza y confianza) y
+el detalle de entrada, stop y objetivo de las cinco señales de mayor confianza.
+Ya no consulta el motor `Predictor-Automatico` ni envía bloques exclusivos de
+BTC/USDT o LTC/USDT; ambos entran en la lista como un par más.
 
-- la **predicción de Predictor Cripto** con los mismos módulos de `src/panel.js`
-  y datos públicos de Binance (por defecto `BTC/USDT`, `15m`, estrategia de
-  Bandas de Bollinger + RSI);
-- las **lecturas de Botsito y las señales** de todos los bots habilitados de
-  `Predictor-Automatico`, consultando su CLI en modo solo lectura. Como GitHub
-  Actions está en una región que Binance restringe, esas consultas usan copias
-  temporales de los bots apuntando al origen público
-  `https://data-api.binance.vision`; no se modifican los archivos del repo.
+**MATIC/USDT fue sustituido por POL/USDT** porque Binance deslistó MATIC y
+devolvía velas de 2024. Además, el radar descarga cada par con su última vela y
+descarta cualquier lectura con datos de más de dos horas, para no emitir señales
+atrasadas.
 
-Envía un resumen al chat privado de Telegram configurado. Los secretos viven en
+Envía el resumen al chat privado de Telegram configurado. Los secretos viven en
 GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
-en el repositorio. Para probar sin enviar:
+en el repositorio. El reporte de aciertos se guarda en la rama
+`telegram-estado`. Para probar sin enviar:
 
 ```powershell
 $env:DRY_RUN = '1'
-$env:PREDICTOR_AUTOMATICO_DIR = '..\predictor-automatico'
+$env:RADAR_ESTADO_DIR = 'C:\ruta\para\el\estado'
 node automatizacion\telegram_radar.mjs
 ```
 
@@ -362,4 +365,23 @@ responde en `/api/*` con la misma forma que el servidor local.
 - **Datos visibles.** El estado incluye los bots, la lectura de Botsito, el diario
   y el backtest precalculado. El chat libre de Botsito no está disponible en la
   nube; sí la lectura actual.
+
+## 15. Reporte de aciertos
+
+La sección **Reporte de aciertos** del panel principal (`#panel-aciertos`) lee
+`/api/aciertos`, que sirve el estado de la rama `telegram-estado`. El radar
+registra las señales claras (Comprar/Vender) de los 20 pares, sin duplicar una
+señal mientras siga pendiente la misma combinación de par y dirección. Cada una
+se evalúa **una hora después** de emitida:
+
+- **acierto** si el precio cierra en la dirección indicada;
+- **fallo** si cierra en contra;
+- **empate** si el cierre es igual al de entrada;
+- **sin datos** si la vela objetivo no está disponible.
+
+El reporte muestra aciertos, fallos, tasa, pendientes, desglose por confianza
+(alta/media), tabla por par y últimas señales. Empieza vacío y se llena con las
+corridas reales del radar; no se rellenan cifras a mano. El panel refresca la
+consulta cada 5 minutos y ofrece «Actualizar reporte». La rama de estado se
+reemplaza con un único commit por ejecución, igual que `automatico-nube`.
 

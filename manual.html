@@ -419,6 +419,7 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
           <tr><td><strong>Gráfico</strong></td><td>Velas, barras, línea, área o Heikin Ashi; bandas, medias, VWAP y osciladores; dibujos, medición, cruz, zoom y paneo. La rueda acerca, arrastrar desplaza y el doble clic recentra.</td></tr>
           <tr><td><strong>Botsito</strong></td><td>El asistente, arriba a la derecha: indicación de compra, venta o esperar con su fuerza, niveles de entrada, stop y objetivo, razones y cautelas.</td></tr>
           <tr><td><strong>Oportunidades</strong></td><td>Top 10 de Botsito, renovado cada 5 minutos: señal, fuerza, precio, variación 24 h, tendencia y marco. El botón «Escanear ahora» lo repite.</td></tr>
+          <tr><td><strong>Aciertos</strong></td><td>Reporte del radar de Telegram: aciertos, fallos, tasa, pendientes y desglose por confianza. Cada señal se evalúa una hora después de emitida.</td></tr>
           <tr><td><strong>Radar</strong></td><td>Los veinte pares con su variación de 24 h; un clic los abre en el gráfico.</td></tr>
           <tr><td><strong>Calculadora</strong></td><td>Tamaño de la operación según capital, riesgo y distancia del stop.</td></tr>
           <tr><td><strong>Señales</strong></td><td>Las últimas tres señales con su motivo, su precio y sus niveles. El botón muestra el historial completo.</td></tr>
@@ -478,6 +479,16 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       <p>Además, el <strong>Radar del mercado</strong> pinta los veinte pares con su variación de 24 h y un clic
       los abre en el gráfico, y la <strong>Calculadora de posición</strong> convierte tu capital y el riesgo que
       aceptas en el tamaño máximo de la operación.</p>
+
+      <h3>Reporte de aciertos del radar de Telegram</h3>
+      <p>El radar automático de Telegram analiza los veinte pares del panel y envía las señales ordenadas por
+      confianza, con el detalle de las de mayor fuerza. La tarjeta <strong>Reporte de aciertos</strong> resume
+      los resultados de esas señales: aciertos, fallos, tasa, pendientes y desglose por confianza (alta, media y
+      baja), además de una tabla por par y las últimas señales.</p>
+      <p>Una señal se considera <strong>acertada</strong> si el precio cierra en la dirección indicada una hora
+      después de emitida; si cierra en contra es un fallo. El reporte se llena solo con las corridas reales del
+      radar, no se edita a mano y se actualiza cada pocos minutos. El botón <strong>Aciertos</strong> de la
+      barra superior te lleva a la sección.</p>
 
       <h3>Educación</h3>
       <figure>
@@ -569,8 +580,8 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       </table>
       <p>Cuando una alerta se dispara, el panel muestra un aviso y la tarjeta la marca como <strong>Disparada</strong>
       con la hora y el valor observado. Las alertas se guardan con el estado del navegador y se pueden eliminar
-      una por una. <strong>No envían notificaciones fuera del navegador</strong>: no hay correo, SMS ni Telegram
-      automático.</p>
+      una por una. <strong>No envían notificaciones fuera del navegador</strong>: no hay correo ni SMS. El radar
+      automático de Telegram es un servicio aparte y envía su propio resumen de señales.</p>
 
       <h3>Buscar pares y favoritos</h3>
       <p>La barra sobre la cinta permite buscar por nombre o añadir un par que no esté en la lista. El lector
