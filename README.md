@@ -379,9 +379,10 @@ responde en `/api/*` con la misma forma que el servidor local.
   la API lo hace en GitHub con el token del servidor configurado en Vercel para
   **Production**. Se admiten `PREDICTOR_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`
   o `GITHUB_PAT`, con permiso `Contents: Read and write` sobre Predictor.
-  El cambio se aplica en la siguiente corrida. La separación por usuario se
-  apoya en el ID local de la cuenta; todavía no es una autenticación de servidor
-  de la Central.
+  El cambio se aplica en la siguiente corrida. Cada usuario agrega cinco bots a
+  la corrida; por ahora se ejecutan en serie. La separación por usuario se apoya
+  en el ID local de la cuenta; todavía no es una autenticación de servidor de la
+  Central.
 - **Solo lectura operativa.** El panel oculta encender, detener, freno, cierre y
   reinicio. Las rutas de control no están habilitadas en la nube; esta fase no
   opera.
