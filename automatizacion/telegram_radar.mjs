@@ -16,7 +16,8 @@
 // mercado y las reglas técnicas del producto.
 
 import { spawn } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -223,7 +224,8 @@ async function leerBots() {
       nombre: config.name || archivo.replace(/\.json$/, ''),
       simbolo: config.market && config.market.symbol,
       intervalo: config.market && config.market.interval,
-      estrategia: config.strategy && config.strategy.key
+      estrategia: config.strategy && config.strategy.key,
+      config
     });
   }
   return bots;
@@ -233,35 +235,55 @@ async function predecirMotor() {
   const bots = await leerBots();
   if (!bots.length) throw new Error('no hay bots habilitados en Predictor Automático');
 
-  // Botsito se calcula una vez por par/marco y luego se listan las señales de
-  // cada bot. Todos los bots del proyecto usan el mismo par de mercado.
-  const grupos = new Map();
-  for (const bot of bots) {
-    const clave = String(bot.simbolo) + '|' + String(bot.intervalo);
-    if (!grupos.has(clave)) grupos.set(clave, bot);
-  }
-
-  const lecturas = [];
-  for (const bot of grupos.values()) {
-    try {
-      const bruto = await ejecutarMotor(['botsito', '--bot', bot.nombre, '--json']);
-      const datos = JSON.parse(bruto);
-      lecturas.push({ ok: true, bot, datos });
-    } catch (e) {
-      console.error('Botsito ' + bot.nombre + ':', limpiar(e.message, 300));
-      lecturas.push({ ok: false, bot, error: e.message });
+  // GitHub Actions sale por una región que Binance restringe. El panel web ya
+  // usa data-api.binance.vision como respaldo; aquí se preparan copias
+  // temporales de los bots apuntando a ese origen público (solo lectura), sin
+  // modificar los archivos del repositorio.
+  const temporal = await mkdtemp(path.join(tmpdir(), 'predictor-radar-'));
+  let lecturas = [];
+  let senales = [];
+  try {
+    for (const bot of bots) {
+      const copia = JSON.parse(JSON.stringify(bot.config));
+      copia.exchange = Object.assign({}, copia.exchange || {}, {
+        testnet: false,
+        base_url: 'https://data-api.binance.vision'
+      });
+      const archivo = path.join(temporal, bot.nombre.replace(/[^A-Za-z0-9._-]/g, '_') + '.json');
+      await writeFile(archivo, JSON.stringify(copia), 'utf8');
+      bot.archivoConfig = archivo;
     }
-  }
 
-  const senales = [];
-  for (const bot of bots) {
-    try {
-      const bruto = await ejecutarMotor(['signal', '--bot', bot.nombre, '--json']);
-      senales.push({ ok: true, bot, datos: JSON.parse(bruto) });
-    } catch (e) {
-      console.error('Señal ' + bot.nombre + ':', limpiar(e.message, 300));
-      senales.push({ ok: false, bot, error: e.message });
+    // Botsito se calcula una vez por par/marco y luego se listan las señales de
+    // cada bot. Todos los bots del proyecto usan el mismo par de mercado.
+    const grupos = new Map();
+    for (const bot of bots) {
+      const clave = String(bot.simbolo) + '|' + String(bot.intervalo);
+      if (!grupos.has(clave)) grupos.set(clave, bot);
     }
+
+    for (const bot of grupos.values()) {
+      try {
+        const bruto = await ejecutarMotor(['botsito', '--bot', bot.archivoConfig, '--json']);
+        const datos = JSON.parse(bruto);
+        lecturas.push({ ok: true, bot, datos });
+      } catch (e) {
+        console.error('Botsito ' + bot.nombre + ':', limpiar(e.message, 300));
+        lecturas.push({ ok: false, bot, error: e.message });
+      }
+    }
+
+    for (const bot of bots) {
+      try {
+        const bruto = await ejecutarMotor(['signal', '--bot', bot.archivoConfig, '--json']);
+        senales.push({ ok: true, bot, datos: JSON.parse(bruto) });
+      } catch (e) {
+        console.error('Señal ' + bot.nombre + ':', limpiar(e.message, 300));
+        senales.push({ ok: false, bot, error: e.message });
+      }
+    }
+  } finally {
+    await rm(temporal, { recursive: true, force: true });
   }
 
   if (!lecturas.some((l) => l.ok) && !senales.some((s) => s.ok)) {

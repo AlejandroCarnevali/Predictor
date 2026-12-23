@@ -302,7 +302,10 @@ navegador o el PC estén encendidos. El script
   y datos públicos de Binance (por defecto `BTC/USDT`, `15m`, estrategia de
   Bandas de Bollinger + RSI);
 - las **lecturas de Botsito y las señales** de todos los bots habilitados de
-  `Predictor-Automatico`, consultando su CLI en modo solo lectura.
+  `Predictor-Automatico`, consultando su CLI en modo solo lectura. Como GitHub
+  Actions está en una región que Binance restringe, esas consultas usan copias
+  temporales de los bots apuntando al origen público
+  `https://data-api.binance.vision`; no se modifican los archivos del repo.
 
 Envía un resumen al chat privado de Telegram configurado. Los secretos viven en
 GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
