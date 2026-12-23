@@ -11,10 +11,13 @@
   const BASE = SERVIDO ? '' : 'http://127.0.0.1:8790';
   const CLAVE_BOT = 'predictor.auto.bot';
   const CLAVE_TEMA = 'predictor.tema';
-  const CLAVE_TOKEN_GH = 'predictor.auto.github.token';
-  const GH_REPO = 'AlejandroCarnevali/Predictor';
-  const GH_RAMA_PARES = 'automatico-config';
-  const GH_ARCHIVO_PARES = 'pares.json';
+  const USUARIO_PANEL = (function () {
+    try {
+      return new URLSearchParams(window.location.search || '').get('usuario') || '';
+    } catch (error) {
+      return '';
+    }
+  })();
 
   /* El dashboard principal incrusta este panel con ?embebido=1. */
   if (typeof document !== 'undefined' && document.documentElement) {
@@ -45,6 +48,8 @@
     error: '',
     conectado: false,
     nube: false,
+    usuario: USUARIO_PANEL,
+    personalizado: false,
     configPares: null,
     configParesError: '',
     configParesMensaje: '',
@@ -110,7 +115,11 @@
       opciones.headers['Content-Type'] = 'application/json';
       opciones.body = JSON.stringify(cuerpo);
     }
-    const respuesta = await fetch(BASE + ruta, opciones);
+    let destino = BASE + ruta;
+    if (E.usuario) {
+      destino += (destino.indexOf('?') >= 0 ? '&' : '?') + 'usuario=' + encodeURIComponent(E.usuario);
+    }
+    const respuesta = await fetch(destino, opciones);
     let datos = null;
     try { datos = await respuesta.json(); } catch (e) { datos = null; }
     if (!respuesta.ok || !datos || datos.ok === false) {
@@ -118,21 +127,6 @@
       throw new Error(mensaje);
     }
     return datos;
-  }
-
-  function tokenGithubGuardado() {
-    try {
-      return (window.localStorage && window.localStorage.getItem(CLAVE_TOKEN_GH)) || '';
-    } catch (error) {
-      return '';
-    }
-  }
-
-  function base64Utf8(texto) {
-    const bytes = new TextEncoder().encode(texto);
-    let binario = '';
-    for (let i = 0; i < bytes.length; i += 1) binario += String.fromCharCode(bytes[i]);
-    return btoa(binario);
   }
 
   async function cargarConfigPares() {
@@ -148,7 +142,11 @@
 
   async function guardarParesNube() {
     if (!E.nube) throw new Error('La selección de pares solo se edita en la nube.');
+    if (!E.usuario) throw new Error('Abre el bot desde el panel principal con tu cuenta para guardar tus pares.');
     if (!E.configPares) throw new Error('Todavía no se cargó la selección de pares.');
+    if (E.configPares.escritura === false) {
+      throw new Error('El guardado en la nube no está configurado todavía.');
+    }
     const disponibles = (E.configPares.disponibles || []).map(String);
     const campos = Array.prototype.slice.call(document.querySelectorAll('select[data-pares-bot]'));
     if (!campos.length) throw new Error('No hay bots disponibles para seleccionar.');
@@ -161,55 +159,13 @@
       seleccion[bot] = par;
     });
 
-    const campoToken = document.querySelector('#auto-github-token');
-    const token = (campoToken && campoToken.value ? campoToken.value.trim() : '') || tokenGithubGuardado();
-    if (!token) throw new Error('Pega un token de GitHub para guardar. Se necesita permiso Contents: Read and write.');
-
-    const cabeceras = {
-      'Authorization': 'Bearer ' + token,
-      'Accept': 'application/vnd.github+json'
-    };
-    const urlArchivo = 'https://api.github.com/repos/' + GH_REPO + '/contents/' + GH_ARCHIVO_PARES;
-    const actualRespuesta = await fetch(urlArchivo + '?ref=' + encodeURIComponent(GH_RAMA_PARES), {
-      headers: cabeceras, cache: 'no-store'
+    const respuesta = await api('/api/config', { usuario: E.usuario, seleccion: seleccion });
+    E.configPares = Object.assign({}, E.configPares, {
+      seleccion: respuesta.seleccion || seleccion,
+      personalizado: true
     });
-    let actual = null;
-    try { actual = await actualRespuesta.json(); } catch (error) { actual = null; }
-    if (!actualRespuesta.ok) {
-      throw new Error('GitHub no dejó leer la configuración: ' +
-        ((actual && actual.message) || ('HTTP ' + actualRespuesta.status)));
-    }
-
-    const nuevo = { version: 1, disponibles: disponibles, seleccion: seleccion };
-    const guardarRespuesta = await fetch(urlArchivo, {
-      method: 'PUT',
-      headers: Object.assign({ 'Content-Type': 'application/json' }, cabeceras),
-      body: JSON.stringify({
-        message: 'chore: actualizar pares del bot automatico',
-        content: base64Utf8(JSON.stringify(nuevo, null, 2) + '\n'),
-        sha: actual.sha,
-        branch: GH_RAMA_PARES
-      })
-    });
-    let guardado = null;
-    try { guardado = await guardarRespuesta.json(); } catch (error) { guardado = null; }
-    if (!guardarRespuesta.ok) {
-      throw new Error('GitHub rechazó el guardado: ' +
-        ((guardado && guardado.message) || ('HTTP ' + guardarRespuesta.status)));
-    }
-
-    try {
-      if (window.localStorage) window.localStorage.setItem(CLAVE_TOKEN_GH, token);
-    } catch (error) { /* el guardado de la selección ya se hizo */ }
-    E.configPares = Object.assign({}, E.configPares, { seleccion: seleccion });
-    E.configParesMensaje = 'Pares guardados. Se aplicarán en la próxima corrida de la nube.';
+    E.configParesMensaje = 'Pares guardados para tu cuenta. Se aplicarán en la próxima corrida de la nube.';
     E.configParesError = '';
-  }
-
-  function olvidarTokenGithub() {
-    try {
-      if (window.localStorage) window.localStorage.removeItem(CLAVE_TOKEN_GH);
-    } catch (error) { /* sin almacenamiento local */ }
   }
 
   /* ---------------------------------------------------------------- mensajes */
@@ -425,21 +381,19 @@
         return '<label class="auto-par-fila"><span>' + esc(b.nombre) + '</span>' +
           '<select class="campo" data-pares-bot="' + esc(b.nombre) + '">' + opciones + '</select></label>';
       }).join('');
-      const tokenGuardado = !!tokenGithubGuardado();
-      const token = tokenGuardado
-        ? '<p class="auto-sub">GitHub conectado en este navegador. ' +
-          '<button type="button" class="boton-mini" data-accion="olvidar-token">Olvidar token</button></p>'
-        : '<label class="auto-par-fila"><span>Token de GitHub del dueño</span>' +
-          '<input id="auto-github-token" class="campo" type="password" autocomplete="off" ' +
-          'placeholder="Token con permiso Contents"></label>' +
-          '<p class="auto-sub">Solo el dueño del repositorio puede guardar. Crea un token de alcance fino para ' +
-          '<b>Predictor</b> con <b>Contents: Read and write</b> en ' +
-          '<code>github.com/settings/personal-access-tokens/new</code>. ' +
-          'El token se queda solo en este navegador.</p>';
+      const sinUsuario = !E.usuario;
+      const sinEscritura = E.configPares.escritura === false;
+      const avisoCuenta = sinUsuario
+        ? '<div class="auto-aviso ojo"><b>Tu cuenta no está identificada</b><p>Abre el bot desde el panel principal con tu sesión para guardar tus pares.</p></div>'
+        : (sinEscritura
+          ? '<div class="auto-aviso ojo"><b>Guardado no disponible</b><p>El token de GitHub del servidor todavía no está configurado.</p></div>'
+          : '<p class="auto-sub">' + (E.personalizado
+            ? 'Simulación personal de tu cuenta.'
+            : 'Aún ves la simulación base; al guardar tus pares se creará tu simulación personal en la próxima corrida.') + '</p>');
       const mensaje = E.configParesMensaje ? '<p class="auto-sub">' + esc(E.configParesMensaje) + '</p>' : '';
-      contenido = '<div class="auto-pares">' + filas + token +
+      contenido = '<div class="auto-pares">' + filas + avisoCuenta +
         '<div class="auto-pares-acciones"><button type="button" class="boton-mini" data-accion="guardar-pares"' +
-        (E.ocupado ? ' disabled' : '') + '>Guardar pares</button></div>' + mensaje + '</div>';
+        (E.ocupado || sinUsuario || sinEscritura ? ' disabled' : '') + '>Guardar pares</button></div>' + mensaje + '</div>';
     }
     return '<div class="auto-bloque"><h2>Pares de los bots</h2>' +
       '<p class="auto-sub">Elige un par de los 20 para cada bot. Se aplicará en la próxima corrida de la nube; ' +
@@ -830,6 +784,7 @@
     const datos = await api('/api/bots');
     E.bots = datos.bots || [];
     E.nube = !!datos.nube;
+    E.personalizado = !!datos.personalizado;
     if (E.nube) await cargarConfigPares();
     if (!E.bot) {
       const guardado = window.localStorage ? window.localStorage.getItem(CLAVE_BOT) : null;
@@ -873,14 +828,6 @@
         await guardarParesNube();
         avisar('bien', 'Pares guardados', E.configParesMensaje);
       });
-      return;
-    }
-
-    if (nombre === 'olvidar-token') {
-      olvidarTokenGithub();
-      limpiarAviso();
-      avisar('info', 'Token olvidado', 'El token de GitHub se borró de este navegador.');
-      pintar();
       return;
     }
 

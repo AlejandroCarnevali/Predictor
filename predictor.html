@@ -1648,7 +1648,7 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
   </footer>
 </div>
 <script>
-/* Predictor Cripto — panel, generado por build.mjs el 2026-12-23T21:38:37.995Z */
+/* Predictor Cripto — panel, generado por build.mjs el 2026-12-23T22:06:08.642Z */
 
 /* ============================================================
    Predictor Cripto — núcleo de cálculo (sin DOM).
@@ -9133,6 +9133,14 @@ function conectarMarcoAutomatico() {
   if (typeof document === 'undefined' || !document.getElementById) return;
   const marco = document.getElementById('marco-automatico');
   if (!marco) return;
+  try {
+    const sesion = typeof Cuenta !== 'undefined' ? Cuenta.sesionActiva() : null;
+    const idUsuario = sesion && sesion.usuario ? sesion.usuario.id : '';
+    if (idUsuario && marco.getAttribute('data-usuario') !== idUsuario) {
+      marco.setAttribute('data-usuario', idUsuario);
+      marco.src = 'automatico.html?embebido=1&usuario=' + encodeURIComponent(idUsuario);
+    }
+  } catch (error) { /* el panel sigue con la configuración base */ }
   const ajustar = function () {
     try {
       const doc = marco.contentDocument;

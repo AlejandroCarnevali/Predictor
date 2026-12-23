@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('node:crypto');
+
 /**
  * API en la nube del Bot automático de Predictor.
  *
@@ -17,10 +19,21 @@ const REPORTE_RADAR_URL = process.env.PREDICTOR_TELEGRAM_REPORTE_URL
   || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/telegram-estado/estado/aciertos.json';
 const CONFIG_PARES_URL = process.env.PREDICTOR_AUTOMATICO_PARES_URL
   || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/automatico-config/pares.json';
+const ESTADO_USUARIOS_URL = process.env.PREDICTOR_AUTOMATICO_ESTADO_USUARIOS_URL
+  || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/automatico-nube/estado/usuarios';
+const GITHUB_REPO = 'AlejandroCarnevali/Predictor';
+const CONFIG_RAMA = 'automatico-config';
+const CONFIG_ARCHIVO = 'pares.json';
+const GITHUB_TOKEN = process.env.PREDICTOR_GITHUB_TOKEN
+  || process.env.GITHUB_TOKEN
+  || process.env.GH_TOKEN
+  || process.env.GITHUB_PAT
+  || '';
 const CACHE_MS = 15000;
 let cache = { at: 0, data: null };
 let cacheReporte = { at: 0, data: null };
 let cachePares = { at: 0, data: null };
+const cacheUsuarios = new Map();
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -55,6 +68,105 @@ function bodyOf(req) {
   return body && typeof body === 'object' ? body : {};
 }
 
+function slugUsuario(usuarioId) {
+  const id = String(usuarioId || '').trim();
+  if (!id || id.length > 200) return '';
+  return crypto.createHash('sha256').update(id).digest('hex').slice(0, 24);
+}
+
+function usuarioDe(consulta, cuerpo) {
+  return String((cuerpo && cuerpo.usuario) || consulta.get('usuario') || '').trim();
+}
+
+function seleccionDeUsuario(config, slug) {
+  const base = config && config.seleccion && typeof config.seleccion === 'object' ? config.seleccion : {};
+  const usuarios = config && config.usuarios && typeof config.usuarios === 'object' ? config.usuarios : {};
+  const propio = slug && usuarios[slug] && usuarios[slug].seleccion;
+  return {
+    seleccion: Object.assign({}, base, propio && typeof propio === 'object' ? propio : {}),
+    personalizado: Boolean(propio)
+  };
+}
+
+function validarSeleccion(seleccion, disponibles, base) {
+  if (!seleccion || typeof seleccion !== 'object' || Array.isArray(seleccion)) {
+    throw Object.assign(new Error('La selección debe ser un objeto bot → par.'), { status: 400 });
+  }
+  const permitidos = new Set((disponibles || []).map(String));
+  const bots = Object.keys(base || {});
+  const salida = {};
+  for (const bot of bots) {
+    const par = String(seleccion[bot] || '');
+    if (!permitidos.has(par)) {
+      throw Object.assign(new Error('El par de ' + bot + ' no está entre los 20 disponibles.'), { status: 400 });
+    }
+    salida[bot] = par;
+  }
+  return salida;
+}
+
+function cabecerasGitHub(extra) {
+  return Object.assign({
+    Authorization: 'Bearer ' + GITHUB_TOKEN,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'Predictor'
+  }, extra || {});
+}
+
+async function leerConfigGitHub() {
+  const url = 'https://api.github.com/repos/' + GITHUB_REPO + '/contents/' + CONFIG_ARCHIVO +
+    '?ref=' + CONFIG_RAMA + '&t=' + Date.now();
+  const respuesta = await fetch(url, { headers: cabecerasGitHub(), cache: 'no-store' });
+  if (!respuesta.ok) {
+    throw Object.assign(new Error('GitHub respondió ' + respuesta.status + ' al leer la configuración.'), { status: respuesta.status });
+  }
+  const contenido = await respuesta.json();
+  const texto = Buffer.from(contenido.content || '', 'base64').toString('utf8');
+  return { config: JSON.parse(texto), sha: contenido.sha };
+}
+
+async function guardarConfigGitHub(config, sha) {
+  const url = 'https://api.github.com/repos/' + GITHUB_REPO + '/contents/' + CONFIG_ARCHIVO;
+  const respuesta = await fetch(url, {
+    method: 'PUT',
+    headers: cabecerasGitHub({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      message: 'chore: actualizar selección de pares',
+      content: Buffer.from(JSON.stringify(config, null, 2) + '\n').toString('base64'),
+      sha: sha,
+      branch: CONFIG_RAMA
+    })
+  });
+  if (!respuesta.ok) {
+    let detalle = null;
+    try { detalle = await respuesta.json(); } catch (error) { detalle = null; }
+    throw Object.assign(new Error('GitHub rechazó el guardado: ' +
+      ((detalle && detalle.message) || ('HTTP ' + respuesta.status))), { status: respuesta.status });
+  }
+}
+
+async function actualizarSeleccionUsuario(seleccion, slug) {
+  for (let intento = 0; intento < 3; intento += 1) {
+    const { config, sha } = await leerConfigGitHub();
+    const validada = validarSeleccion(seleccion, config.disponibles, config.seleccion || {});
+    config.version = 2;
+    config.usuarios = config.usuarios && typeof config.usuarios === 'object' ? config.usuarios : {};
+    config.usuarios[slug] = {
+      seleccion: validada,
+      actualizado: new Date().toISOString()
+    };
+    try {
+      await guardarConfigGitHub(config, sha);
+      cachePares = { at: 0, data: null };
+      return validada;
+    } catch (error) {
+      if (error.status === 409 && intento < 2) continue;
+      throw error;
+    }
+  }
+  throw new Error('No se pudo guardar la selección por conflictos repetidos.');
+}
+
 async function configPares() {
   const ahora = Date.now();
   if (cachePares.data && ahora - cachePares.at < CACHE_MS) return cachePares.data;
@@ -81,6 +193,26 @@ async function estadoNube() {
   return datos;
 }
 
+async function estadoDeUsuario(slug) {
+  if (!slug) return { estado: await estadoNube(), personalizado: false };
+  const ahora = Date.now();
+  const guardado = cacheUsuarios.get(slug);
+  if (guardado && ahora - guardado.at < CACHE_MS) return guardado.value;
+  const url = ESTADO_USUARIOS_URL + '/' + slug + '/automatico.json';
+  const respuesta = await fetch(url + '?t=' + Math.floor(ahora / CACHE_MS), { cache: 'no-store' });
+  let estado = null;
+  if (respuesta.ok) {
+    estado = await respuesta.json();
+  } else if (respuesta.status !== 404) {
+    throw new Error('El estado del usuario respondió ' + respuesta.status + '.');
+  }
+  const valor = estado
+    ? { estado: estado, personalizado: true }
+    : { estado: await estadoNube(), personalizado: false };
+  cacheUsuarios.set(slug, { at: ahora, value: valor });
+  return valor;
+}
+
 async function reporteRadar() {
   const ahora = Date.now();
   if (cacheReporte.data && ahora - cacheReporte.at < CACHE_MS) return cacheReporte.data;
@@ -99,22 +231,57 @@ module.exports = async function handler(req, res) {
   const consulta = queryOf(req);
   const cuerpo = bodyOf(req);
   const metodo = String(req.method || 'GET').toUpperCase();
+  const usuarioId = usuarioDe(consulta, cuerpo);
+  const slug = slugUsuario(usuarioId);
 
   if (ruta === 'salud') {
     return json(res, 200, { ok: true, nube: true, version: 'nube', origen: 'github-actions' });
   }
 
   if (ruta === 'config') {
-    if (metodo !== 'GET') {
-      return json(res, 409, { ok: false, error: 'La selección de pares se guarda desde el panel con el token de GitHub del dueño.' });
+    if (metodo === 'GET') {
+      try {
+        const datos = await configPares();
+        const actual = seleccionDeUsuario(datos, slug);
+        return json(res, 200, {
+          ok: true,
+          origen: 'automatico-config',
+          disponibles: Array.isArray(datos.disponibles) ? datos.disponibles : [],
+          seleccion: actual.seleccion,
+          personalizado: actual.personalizado,
+          escritura: Boolean(GITHUB_TOKEN)
+        });
+      } catch (error) {
+        return json(res, 503, {
+          ok: false,
+          error: 'No se pudo leer la selección de pares del bot automático.'
+        });
+      }
     }
-    try {
-      const datos = await configPares();
-      return json(res, 200, Object.assign({}, datos, { ok: true, origen: 'automatico-config' }));
-    } catch (error) {
+    if (metodo !== 'POST') {
+      return json(res, 405, { ok: false, error: 'Método no permitido para la configuración de pares.' });
+    }
+    if (!GITHUB_TOKEN) {
       return json(res, 503, {
         ok: false,
-        error: 'No se pudo leer la selección de pares del bot automático.'
+        error: 'El guardado en la nube no está configurado: falta el token de GitHub en Vercel.'
+      });
+    }
+    if (!slug) {
+      return json(res, 400, { ok: false, error: 'Falta identificar al usuario de la selección.' });
+    }
+    try {
+      const seleccion = await actualizarSeleccionUsuario(cuerpo.seleccion, slug);
+      return json(res, 200, {
+        ok: true,
+        seleccion: seleccion,
+        personalizado: true,
+        escritura: true
+      });
+    } catch (error) {
+      return json(res, error.status || 502, {
+        ok: false,
+        error: 'No se pudo guardar la selección: ' + (error.message || String(error))
       });
     }
   }
@@ -148,8 +315,11 @@ module.exports = async function handler(req, res) {
   }
 
   let estado;
+  let personalizado = false;
   try {
-    estado = await estadoNube();
+    const fuente = await estadoDeUsuario(slug);
+    estado = fuente.estado;
+    personalizado = fuente.personalizado;
   } catch (error) {
     return json(res, 503, { ok: false, error: 'El estado de la nube todavía no está disponible. La vista se actualizará en unos minutos.' });
   }
@@ -157,7 +327,7 @@ module.exports = async function handler(req, res) {
   const bot = String(cuerpo.bot || consulta.get('bot') || '').trim();
 
   if (ruta === 'bots') {
-    return json(res, 200, Object.assign({ ok: true, nube: true, bots: [] }, estado.bots || {}));
+    return json(res, 200, Object.assign({ ok: true, nube: true, bots: [], personalizado: personalizado }, estado.bots || {}));
   }
   if (ruta === 'motor') {
     const motor = estado.meta || {};

@@ -2953,6 +2953,14 @@ function conectarMarcoAutomatico() {
   if (typeof document === 'undefined' || !document.getElementById) return;
   const marco = document.getElementById('marco-automatico');
   if (!marco) return;
+  try {
+    const sesion = typeof Cuenta !== 'undefined' ? Cuenta.sesionActiva() : null;
+    const idUsuario = sesion && sesion.usuario ? sesion.usuario.id : '';
+    if (idUsuario && marco.getAttribute('data-usuario') !== idUsuario) {
+      marco.setAttribute('data-usuario', idUsuario);
+      marco.src = 'automatico.html?embebido=1&usuario=' + encodeURIComponent(idUsuario);
+    }
+  } catch (error) { /* el panel sigue con la configuración base */ }
   const ajustar = function () {
     try {
       const doc = marco.contentDocument;

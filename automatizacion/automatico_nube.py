@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -36,10 +37,32 @@ def ahora_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def cargar_seleccion(ruta: Path | None) -> dict[str, str]:
-    """Lee la selección bot -> par guardada por el panel (rama automatico-config)."""
+def _validar_seleccion(
+    seleccion: Any,
+    disponibles: set[str],
+    contexto: str,
+) -> dict[str, str]:
+    if seleccion is None:
+        seleccion = {}
+    if not isinstance(seleccion, dict):
+        raise ValueError(f"{contexto}: seleccion debe ser un objeto bot -> par")
+    salida: dict[str, str] = {}
+    for bot, par in seleccion.items():
+        symbol = str(par).strip().upper()
+        if not symbol:
+            continue
+        if "/" not in symbol:
+            raise ValueError(f"{contexto}: el par de {bot!r} debe incluir la barra (BTC/USDT)")
+        if disponibles and symbol not in disponibles:
+            raise ValueError(f"{contexto}: par no disponible para {bot!r}: {symbol!r}")
+        salida[str(bot)] = symbol
+    return salida
+
+
+def cargar_config_pares(ruta: Path | None) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
+    """Lee la selección base y las selecciones por usuario de automatico-config."""
     if ruta is None:
-        return {}
+        return {}, {}
     if not ruta.exists():
         raise FileNotFoundError(f"No se encontró la selección de pares: {ruta}")
     datos = json.loads(ruta.read_text(encoding="utf-8"))
@@ -50,20 +73,24 @@ def cargar_seleccion(ruta: Path | None) -> dict[str, str]:
         for par in (datos.get("disponibles") or [])
         if str(par).strip()
     }
-    seleccion = datos.get("seleccion") or {}
-    if not isinstance(seleccion, dict):
-        raise ValueError("seleccion debe ser un objeto bot -> par")
-    salida: dict[str, str] = {}
-    for bot, par in seleccion.items():
-        symbol = str(par).strip().upper()
-        if not symbol:
-            continue
-        if "/" not in symbol:
-            raise ValueError(f"El par de {bot!r} debe incluir la barra (BTC/USDT)")
-        if disponibles and symbol not in disponibles:
-            raise ValueError(f"Par no disponible para {bot!r}: {symbol!r}")
-        salida[str(bot)] = symbol
-    return salida
+    base = _validar_seleccion(datos.get("seleccion") or {}, disponibles, "base")
+    usuarios: dict[str, dict[str, str]] = {}
+    entradas = datos.get("usuarios") or {}
+    if not isinstance(entradas, dict):
+        raise ValueError("usuarios debe ser un objeto por identificador")
+    for slug, entrada in entradas.items():
+        if not re.fullmatch(r"[0-9a-f]{12,64}", str(slug)):
+            raise ValueError(f"Identificador de usuario inválido: {slug!r}")
+        if isinstance(entrada, dict):
+            eleccion = entrada.get("seleccion") or {}
+        else:
+            eleccion = entrada
+        if not isinstance(eleccion, dict):
+            raise ValueError(f"usuario {slug}: seleccion debe ser un objeto bot -> par")
+        fusion = dict(base)
+        fusion.update(eleccion)
+        usuarios[str(slug)] = _validar_seleccion(fusion, disponibles, f"usuario {slug}")
+    return base, usuarios
 
 
 def preparar_configs(
@@ -238,6 +265,45 @@ def generar_estado(motor: Path, estado_dir: Path, config_dir: Path) -> dict[str,
     return snapshot
 
 
+def simular_conjunto(
+    motor: Path,
+    seleccion: dict[str, str],
+    estado_destino: Path,
+    env: dict[str, str],
+    etiqueta: str = "base",
+) -> dict[str, Any]:
+    """Ejecuta los cinco bots con su cartera propia y escribe el estado del conjunto."""
+    with tempfile.TemporaryDirectory(prefix="predictor-nube-") as temporal:
+        configs = preparar_configs(motor, Path(temporal), seleccion)
+        if not configs:
+            raise RuntimeError("No hay configuraciones de bots.")
+        estado_destino.mkdir(parents=True, exist_ok=True)
+        data_dir = estado_destino / "datos"
+        data_dir.mkdir(parents=True, exist_ok=True)
+
+        fallos: list[dict[str, str]] = []
+        for config in configs:
+            nombre = config.stem
+            resultado = ejecutar_paso(motor, config, data_dir, env)
+            if not resultado.get("ok"):
+                fallos.append({"bot": nombre, "error": resultado.get("error")})
+                print(f"[nube] {etiqueta}/{nombre}: ERROR {resultado.get('error')}", file=sys.stderr)
+            else:
+                print(f"[nube] {etiqueta}/{nombre}: paso de simulación completado")
+
+        snapshot = generar_estado(motor, estado_destino, Path(temporal))
+        if fallos:
+            snapshot["errores"] = (snapshot.get("errores") or []) + [
+                {"bot": f["bot"], "seccion": "paso", "error": f["error"]} for f in fallos
+            ]
+        escribir_json(estado_destino / "automatico.json", snapshot)
+        print(
+            f"[nube] estado {etiqueta} publicado: {len(snapshot['bots'].get('bots', []))} bots · "
+            f"{len(snapshot.get('errores', []))} avisos · {snapshot['generado']}"
+        )
+        return snapshot
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Simulación en la nube del Bot automático")
     parser.add_argument("--motor", required=True, help="Carpeta del repositorio Predictor-Automatico")
@@ -245,52 +311,41 @@ def main() -> int:
     parser.add_argument(
         "--pares",
         default=None,
-        help="JSON de la rama automatico-config con un par elegido para cada bot",
+        help="JSON de la rama automatico-config con la selección base y las selecciones por usuario",
     )
     args = parser.parse_args()
 
     motor = Path(args.motor).resolve()
     estado_dir = Path(args.estado).resolve()
-    data_dir = estado_dir / "datos"
     env = entorno_simulacion(motor)
     try:
-        seleccion = cargar_seleccion(Path(args.pares)) if args.pares else {}
+        seleccion_base, usuarios = cargar_config_pares(Path(args.pares)) if args.pares else ({}, {})
     except Exception as exc:  # noqa: BLE001
         print(f"[nube] selección de pares inválida: {exc}", file=sys.stderr)
         return 1
 
-    with tempfile.TemporaryDirectory(prefix="predictor-nube-") as temporal:
-        configs = preparar_configs(motor, Path(temporal), seleccion)
-        if not configs:
-            print("No hay configuraciones de bots.", file=sys.stderr)
-            return 1
-        estado_dir.mkdir(parents=True, exist_ok=True)
-        data_dir.mkdir(parents=True, exist_ok=True)
+    estado_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        simular_conjunto(motor, seleccion_base, estado_dir, env, "base")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[nube] No se pudo generar el estado base: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 1
 
-        fallos = []
-        for config in configs:
-            nombre = config.stem
-            resultado = ejecutar_paso(motor, config, data_dir, env)
-            if not resultado.get("ok"):
-                fallos.append({"bot": nombre, "error": resultado.get("error")})
-                print(f"[nube] {nombre}: ERROR {resultado.get('error')}", file=sys.stderr)
-            else:
-                print(f"[nube] {nombre}: paso de simulación completado")
-
+    for slug, seleccion in usuarios.items():
+        print(f"[nube] usuario {slug}: inicio")
         try:
-            snapshot = generar_estado(motor, estado_dir, Path(temporal))
+            simular_conjunto(
+                motor,
+                seleccion,
+                estado_dir / "usuarios" / slug,
+                env,
+                f"usuario {slug}",
+            )
         except Exception as exc:  # noqa: BLE001
-            print(f"[nube] No se pudo generar el estado: {type(exc).__name__}: {exc}", file=sys.stderr)
-            return 1
-        if fallos:
-            snapshot["errores"] = (snapshot.get("errores") or []) + [
-                {"bot": f["bot"], "seccion": "paso", "error": f["error"]} for f in fallos
-            ]
-        escribir_json(estado_dir / "automatico.json", snapshot)
-        print(
-            f"[nube] estado publicado: {len(snapshot['bots'].get('bots', []))} bots · "
-            f"{len(snapshot.get('errores', []))} avisos · {snapshot['generado']}"
-        )
+            print(
+                f"[nube] usuario {slug}: ERROR {type(exc).__name__}: {exc}",
+                file=sys.stderr,
+            )
     return 0
 
 
