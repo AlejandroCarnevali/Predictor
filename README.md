@@ -357,9 +357,11 @@ son asesoría financiera ni promesa de rendimiento.
 ## 14. Bot automático en la nube (simulación)
 
 El panel del bot está incrustado en la sección **Bot automático** del panel
-principal (`predictor.html`); la landing ya no lo anuncia ni lo enlaza. La
-cabecera del panel tiene un acceso directo y el iframe ajusta su altura al
-contenido. Tampoco depende de tu PC para mostrar la simulación. El
+principal (`predictor.html`), pero **el acceso y la sección están ocultos
+temporalmente** para los perfiles con el atributo `hidden`; el código sigue ahí
+para reactivarlo. La landing ya no lo anuncia ni lo enlaza. La cabecera del panel
+tiene un acceso directo y el iframe ajusta su altura al contenido. Tampoco
+depende de tu PC para mostrar la simulación. El
 flujo [`.github/workflows/automatico-nube.yml`](.github/workflows/automatico-nube.yml)
 corre en GitHub Actions, ejecuta los cinco bots en modo **papel** con datos
 públicos de Binance y publica el estado en la rama `automatico-nube` del

@@ -75,13 +75,14 @@ prueba('no carga nada de fuera: sin scripts ni hojas externas', () => {
   igual(recursos.length + hojas.length, 0, 'sin recursos remotos: ' + recursos.concat(hojas).slice(0, 2).join(', '));
 });
 
-prueba('el Bot automático no está en la landing y sí en el panel principal', () => {
+prueba('el Bot automático está oculto en los perfiles pero conserva su código', () => {
   afirmar(!landing.includes('automatico.html'), 'la landing no debe enlazar el bot');
   afirmar(!landing.includes('id="automatico"'), 'la landing no debe tener la sección del bot');
   afirmar(!/bot autom[áa]tico/i.test(landing), 'la landing no debe anunciar el bot automático');
-  afirmar(panel.includes('id="panel-automatico"'), 'el panel principal debe tener la sección del bot');
-  afirmar(panel.includes('src="automatico.html?embebido=1"'), 'el bot debe estar incrustado en el panel');
-  afirmar(panel.includes('href="#panel-automatico"'), 'el panel debe tener acceso directo al bot');
+  afirmar(panel.includes('id="panel-automatico"'), 'el panel principal debe conservar la sección del bot');
+  afirmar(panel.includes('src="automatico.html?embebido=1"'), 'el bot debe conservar el iframe en el panel');
+  afirmar(/<a[^>]*class="[^"]*enlace-automatico[^"]*"[^>]*\shidden(?:\s|>)/.test(panel), 'el acceso al bot debe estar oculto');
+  afirmar(/<section[^>]*id="panel-automatico"[^>]*\shidden(?:\s|>)/.test(panel), 'la sección del bot debe estar oculta');
   afirmar(panel.includes('id="panel-aciertos"'), 'el panel debe tener el reporte de aciertos');
   afirmar(panel.includes('href="#panel-aciertos"'), 'el panel debe tener acceso directo al reporte');
 });
