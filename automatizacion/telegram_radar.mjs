@@ -1,40 +1,42 @@
-// Radar automático de Predictor: calcula la predicción de Predictor Cripto y
-// las lecturas/señales de los bots de Predictor Automático, y las envía a
-// Telegram. Se ejecuta desde GitHub Actions (cada 15 minutos o a mano).
+// Radar automático de Predictor: escanea los 20 pares del panel con Botsito,
+// ordena las señales por confianza, las envía a Telegram y guarda un reporte
+// de aciertos para el dashboard. Se ejecuta desde GitHub Actions (cada 15
+// minutos o a mano).
 //
 // Variables de entorno:
 //   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  secretos de GitHub; nunca en el repo.
-//   PREDICTOR_AUTOMATICO_DIR              ruta al repo Predictor Automático.
+//   RADAR_ESTADO_DIR                      carpeta con el historial de aciertos.
 //   DRY_RUN=1                             muestra el mensaje sin enviarlo.
 //
 // Uso local (PowerShell):
 //   $env:TELEGRAM_BOT_TOKEN='...'; $env:TELEGRAM_CHAT_ID='...'
-//   $env:PREDICTOR_AUTOMATICO_DIR='..\predictor-automatico'
+//   $env:RADAR_ESTADO_DIR='C:\ruta\estado'
 //   node automatizacion\telegram_radar.mjs
 //
 // No ejecuta órdenes ni consulta cuentas de Binance: solo datos públicos del
 // mercado y las reglas técnicas del producto.
 
-import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const AUTO_DIR = path.resolve(
-  process.env.PREDICTOR_AUTOMATICO_DIR || path.join(ROOT, '..', 'predictor-automatico')
-);
 const TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const CHAT_ID = (process.env.TELEGRAM_CHAT_ID || '').trim();
 const DRY = process.env.DRY_RUN === '1';
-const PYTHON = process.env.PREDICTOR_PYTHON || 'python';
+const ESTADO_DIR = process.env.RADAR_ESTADO_DIR ? path.resolve(process.env.RADAR_ESTADO_DIR) : null;
+const ARCHIVO_REPORTE = ESTADO_DIR ? path.join(ESTADO_DIR, 'aciertos.json') : null;
+
+const MARCO = '15m';
+const HORIZONTE_MIN = 60;
+const HORIZONTE_MS = HORIZONTE_MIN * 60 * 1000;
+const VELA_MS = 15 * 60 * 1000;
+const MAX_ULTIMAS = 60;
+const MAX_PENDIENTES = 200;
+const HORAS_ESPERA_SIN_DATOS = 6;
 
 // Valores por defecto que usa el panel de Predictor Cripto.
-const WEB_SIMBOLO = process.env.PREDICTOR_TELEGRAM_SIMBOLO || 'BTC/USDT';
-const WEB_MARCO = process.env.PREDICTOR_TELEGRAM_MARCO || '15m';
-const WEB_ESTRATEGIA = process.env.PREDICTOR_TELEGRAM_ESTRATEGIA || 'bb';
 const PARAMETROS = {
   bbLen: 20, bbDesv: 2, rsiLen: 14, rsiPiso: 40, rsiTecho: 60,
   emaRapida: 10, emaLenta: 50,
@@ -63,22 +65,6 @@ function limpiar(texto, maximo = 180) {
   return plano.length > maximo ? plano.slice(0, maximo - 1) + '…' : plano;
 }
 
-function parBonito(simbolo) {
-  const s = String(simbolo || '').toUpperCase();
-  for (const cotizacion of ['USDT', 'USDC', 'FDUSD', 'BUSD', 'BTC', 'ETH', 'BNB']) {
-    if (s.length > cotizacion.length && s.endsWith(cotizacion)) {
-      return s.slice(0, -cotizacion.length) + '/' + cotizacion;
-    }
-  }
-  return s || '—';
-}
-
-function etiquetaSesgo(direccion) {
-  if (direccion === 'alza') return 'Sesgo alcista';
-  if (direccion === 'baja') return 'Sesgo bajista';
-  return 'Rango lateral';
-}
-
 async function cargarPanel() {
   if (!panelPromesa) {
     panelPromesa = (async () => {
@@ -101,242 +87,329 @@ async function cargarPanel() {
   return panelPromesa;
 }
 
-async function predecirWeb() {
+async function mapaLimite(elementos, limite, fn) {
+  const salida = new Array(elementos.length);
+  let siguiente = 0;
+  async function trabajador() {
+    while (siguiente < elementos.length) {
+      const i = siguiente;
+      siguiente += 1;
+      salida[i] = await fn(elementos[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limite, elementos.length) }, trabajador));
+  return salida;
+}
+
+function cortarVelaEnCurso(velas) {
+  return velas.length > 2 ? velas.slice(0, -1) : velas;
+}
+
+function ordenarLecturas(lecturas) {
+  return lecturas.slice().sort((a, b) =>
+    (Number(b.fuerza) || 0) - (Number(a.fuerza) || 0)
+    || String(a.simbolo).localeCompare(String(b.simbolo))
+  );
+}
+
+async function escanearPares(ahora = Date.now()) {
   const P = await cargarPanel();
   if (!P) throw new Error('no se pudo cargar el motor de Predictor Cripto');
 
-  const [base, tendenciaHora, tendenciaCuatro, miedoRespuesta] = await Promise.all([
-    P.Datos.pedirVelas(WEB_SIMBOLO, WEB_MARCO, 500),
-    P.Datos.pedirVelas(WEB_SIMBOLO, '1h', 220).then((r) => (r.velas.length ? P.Motor.tendencia(r.velas, 20, 50) : null)),
-    P.Datos.pedirVelas(WEB_SIMBOLO, '4h', 220).then((r) => (r.velas.length ? P.Motor.tendencia(r.velas, 20, 50) : null)),
-    fetch(P.Datos.URL_MIEDO)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null)
-  ]);
+  const pares = P.PARES.slice(0, 20);
+  const velasPorPar = new Map();
+  const errores = [];
 
-  if (!base.velas.length) {
-    throw new Error('sin velas de Binance (' + (base.error || 'sin detalle') + ')');
-  }
+  const lecturas = await mapaLimite(pares, 4, async (simbolo) => {
+    try {
+      const [base, unaHora, cuatroHoras] = await Promise.all([
+        P.Datos.pedirVelas(simbolo, MARCO, 220),
+        P.Datos.pedirVelas(simbolo, '1h', 220),
+        P.Datos.pedirVelas(simbolo, '4h', 220)
+      ]);
 
-  // La última vela de Binance está en curso; el panel también la descarta.
-  const velas = base.velas.length > 2 ? base.velas.slice(0, -1) : base.velas;
-  const miedo = miedoRespuesta && miedoRespuesta.data && miedoRespuesta.data[0]
-    ? Number(miedoRespuesta.data[0].value)
-    : null;
+      const velas = cortarVelaEnCurso(base.velas || []);
+      if (velas.length < 60) throw new Error('sin velas suficientes de ' + MARCO);
+      velasPorPar.set(simbolo, velas);
 
-  const resultados = P.calcularSenales(WEB_ESTRATEGIA, velas, PARAMETROS);
-  let senal = null;
-  for (let i = resultados.senales.length - 1; i >= 0; i -= 1) {
-    if (resultados.senales[i] && resultados.senales[i].accion !== 'NONE') {
-      senal = resultados.senales[i];
-      break;
-    }
-  }
-  const indicadores = P.Motor.medirIndicadores(velas, PARAMETROS, resultados.metricas);
-  const diagnostico = P.Motor.diagnosticar({
-    simbolo: WEB_SIMBOLO,
-    marco: WEB_MARCO,
-    velas,
-    senal,
-    indicadores,
-    tendencias: { hora: tendenciaHora, cuatro: tendenciaCuatro },
-    miedo,
-    volumenRelativo: indicadores.volumenRelativo
-  });
-
-  const ultima = velas[velas.length - 1];
-  const niveles = P.calcularNiveles(
-    ultima.cierre,
-    diagnostico.direccion === 'baja' ? 'SHORT' : 'LONG',
-    PARAMETROS.tp,
-    PARAMETROS.sl
-  );
-  const soporteResistencia = P.soporteResistencia(velas, 50);
-  const estrategia = P.ESTRATEGIAS.find((e) => e.id === WEB_ESTRATEGIA);
-
-  const lineas = [
-    '📊 Predictor Cripto',
-    'PAR: ' + WEB_SIMBOLO,
-    'Temporalidad: ' + WEB_MARCO,
-    etiquetaSesgo(diagnostico.direccion) + ' · Confianza ' + diagnostico.confianza + ' %',
-    '',
-    diagnostico.texto,
-    '',
-    'Precio: ' + P.Formato.precio(ultima.cierre),
-    'TP: ' + P.Formato.precio(niveles.tp) + ' · SL: ' + P.Formato.precio(niveles.sl),
-    'Soporte: ' + P.Formato.precio(soporteResistencia.soporte) +
-      ' · Resistencia: ' + P.Formato.precio(soporteResistencia.resistencia),
-    '',
-    'Señal (' + (estrategia ? estrategia.nombre : WEB_ESTRATEGIA) + '): ' +
-      (senal
-        ? (senal.accion === 'LONG' ? 'LONG' : 'SHORT') + ' — ' + limpiar(senal.motivo, 160)
-        : 'sin disparo'),
-    'Última vela: ' + formatoFechaVenezuela(ultima.hora) + ' (hora de Venezuela)',
-    'Fuente: ' + (base.fuente || 'Binance')
-  ];
-
-  return { ok: true, mensaje: lineas.join('\n') };
-}
-
-function ejecutarMotor(args) {
-  return new Promise((resolve, reject) => {
-    const entorno = { ...process.env };
-    delete entorno.TELEGRAM_BOT_TOKEN;
-    delete entorno.TELEGRAM_CHAT_ID;
-    entorno.PYTHONIOENCODING = 'utf-8';
-    if (!entorno.PREDICTOR_LOG_LEVEL) entorno.PREDICTOR_LOG_LEVEL = 'ERROR';
-
-    const proceso = spawn(PYTHON, ['-m', 'predictor_automatico', ...args], {
-      cwd: AUTO_DIR,
-      env: entorno,
-      windowsHide: true
-    });
-    let salida = '';
-    let error = '';
-    const temporizador = setTimeout(() => {
-      proceso.kill();
-      reject(new Error('el motor automático tardó demasiado'));
-    }, 120000);
-
-    proceso.stdout.setEncoding('utf8');
-    proceso.stderr.setEncoding('utf8');
-    proceso.stdout.on('data', (d) => { salida += d; });
-    proceso.stderr.on('data', (d) => { error += d; });
-    proceso.on('error', (e) => {
-      clearTimeout(temporizador);
-      reject(e);
-    });
-    proceso.on('close', (codigo) => {
-      clearTimeout(temporizador);
-      if (codigo === 0) {
-        resolve(salida);
-      } else {
-        reject(new Error('el motor automático terminó con código ' + codigo + ': ' + limpiar(error.slice(-300), 300)));
-      }
-    });
-  });
-}
-
-async function leerBots() {
-  const carpeta = path.join(AUTO_DIR, 'config', 'bots');
-  const archivos = (await readdir(carpeta)).filter((f) => f.endsWith('.json')).sort();
-  const bots = [];
-  for (const archivo of archivos) {
-    const config = JSON.parse(await readFile(path.join(carpeta, archivo), 'utf8'));
-    if (config.enabled === false) continue;
-    bots.push({
-      nombre: config.name || archivo.replace(/\.json$/, ''),
-      simbolo: config.market && config.market.symbol,
-      intervalo: config.market && config.market.interval,
-      estrategia: config.strategy && config.strategy.key,
-      config
-    });
-  }
-  return bots;
-}
-
-async function predecirMotor() {
-  const bots = await leerBots();
-  if (!bots.length) throw new Error('no hay bots habilitados en Predictor Automático');
-
-  // GitHub Actions sale por una región que Binance restringe. El panel web ya
-  // usa data-api.binance.vision como respaldo; aquí se preparan copias
-  // temporales de los bots apuntando a ese origen público (solo lectura), sin
-  // modificar los archivos del repositorio.
-  const temporal = await mkdtemp(path.join(tmpdir(), 'predictor-radar-'));
-  let lecturas = [];
-  let senales = [];
-  try {
-    for (const bot of bots) {
-      const copia = JSON.parse(JSON.stringify(bot.config));
-      copia.exchange = Object.assign({}, copia.exchange || {}, {
-        testnet: false,
-        base_url: 'https://data-api.binance.vision'
-      });
-      const archivo = path.join(temporal, bot.nombre.replace(/[^A-Za-z0-9._-]/g, '_') + '.json');
-      await writeFile(archivo, JSON.stringify(copia), 'utf8');
-      bot.archivoConfig = archivo;
-    }
-
-    // Botsito se calcula una vez por par/marco y luego se listan las señales de
-    // cada bot. Todos los bots del proyecto usan el mismo par de mercado.
-    const grupos = new Map();
-    for (const bot of bots) {
-      const clave = String(bot.simbolo) + '|' + String(bot.intervalo);
-      if (!grupos.has(clave)) grupos.set(clave, bot);
-    }
-
-    for (const bot of grupos.values()) {
-      try {
-        const bruto = await ejecutarMotor(['botsito', '--bot', bot.archivoConfig, '--json']);
-        const datos = JSON.parse(bruto);
-        lecturas.push({ ok: true, bot, datos });
-      } catch (e) {
-        console.error('Botsito ' + bot.nombre + ':', limpiar(e.message, 300));
-        lecturas.push({ ok: false, bot, error: e.message });
-      }
-    }
-
-    for (const bot of bots) {
-      try {
-        const bruto = await ejecutarMotor(['signal', '--bot', bot.archivoConfig, '--json']);
-        senales.push({ ok: true, bot, datos: JSON.parse(bruto) });
-      } catch (e) {
-        console.error('Señal ' + bot.nombre + ':', limpiar(e.message, 300));
-        senales.push({ ok: false, bot, error: e.message });
-      }
-    }
-  } finally {
-    await rm(temporal, { recursive: true, force: true });
-  }
-
-  if (!lecturas.some((l) => l.ok) && !senales.some((s) => s.ok)) {
-    throw new Error('el motor automático no devolvió lecturas ni señales');
-  }
-
-  const lineas = ['🤖 Predictor Automático · lecturas y señales'];
-  lineas.push('Lectura Botsito:');
-  for (const lectura of lecturas) {
-    const bot = lectura.bot;
-    if (!lectura.ok) {
-      lineas.push('• ' + parBonito(bot.simbolo) + ' ' + bot.intervalo + ' — sin lectura');
-      continue;
-    }
-    const b = lectura.datos;
-    const ind = b.indicacion || {};
-    const etiqueta = b.etiqueta || ind.etiqueta || b.accion || 'Sin lectura';
-    const fuerza = b.fuerza ?? ind.fuerza;
-    lineas.push(
-      '• ' + parBonito(b.simbolo || bot.simbolo) + ' ' + (b.intervalo || bot.intervalo) +
-      ' — ' + etiqueta +
-      ' · fuerza ' + (fuerza !== undefined && fuerza !== null ? fuerza : '—') + '/100' +
-      ' · dirección ' + (b.direccion || ind.direccion || '—')
-    );
-    const zona = ind.entrada && ind.entrada.zona;
-    if (Array.isArray(zona) && zona.length >= 2) {
-      lineas.push(
-        '  Entrada: ' + zona[0] + '–' + zona[1] +
-        ' · Stop: ' + (ind.stop && ind.stop.precio !== undefined ? ind.stop.precio : '—') +
-        ' · Objetivo: ' + (ind.objetivo && ind.objetivo.precio !== undefined ? ind.objetivo.precio : '—')
+      const velas1h = cortarVelaEnCurso(unaHora.velas || []);
+      const velas4h = cortarVelaEnCurso(cuatroHoras.velas || []);
+      const tendenciaHora = velas1h.length >= 60 ? P.Motor.tendencia(velas1h, 20, 50) : null;
+      const tendenciaCuatro = velas4h.length >= 60 ? P.Motor.tendencia(velas4h, 20, 50) : null;
+      const lectura = P.Botsito.leer(
+        velas,
+        { hora: tendenciaHora, cuatro: tendenciaCuatro },
+        PARAMETROS,
+        MARCO,
+        { hora: '1h', cuatro: '4h' }
       );
+      if (!lectura) throw new Error('Botsito no pudo leer el par');
+
+      const ultima = velas[velas.length - 1];
+      return {
+        simbolo,
+        accion: lectura.accion,
+        etiqueta: lectura.etiqueta,
+        puntuacion: lectura.puntuacion,
+        fuerza: lectura.fuerza,
+        confianza: lectura.confianza,
+        precio: lectura.precio,
+        entrada: lectura.entrada,
+        stop: lectura.stop,
+        objetivo: lectura.objetivo,
+        tendencia: lectura.tendencia,
+        acuerdo: lectura.acuerdo,
+        velaHora: Number(ultima.hora),
+        resumen: lectura.resumen
+      };
+    } catch (error) {
+      errores.push({ simbolo, error: limpiar(error && error.message ? error.message : error, 160) });
+      return null;
     }
+  });
+
+  return {
+    lecturas: ordenarLecturas(lecturas.filter(Boolean)),
+    velasPorPar,
+    errores,
+    totalPares: pares.length,
+    ahora
+  };
+}
+
+function construirMensaje(lecturas, meta, P, ahora) {
+  const orden = ordenarLecturas(lecturas);
+  const claras = orden.filter((l) => l.accion === 'comprar' || l.accion === 'vender');
+  const lineas = [];
+
+  lineas.push('📈 Señales de los 20 pares · Predictor');
+  lineas.push('Marco 15m · Botsito con 1h y 4h · ordenadas por confianza');
+  lineas.push('Actualizado: ' + formatoFechaVenezuela(ahora) + ' (hora de Venezuela)');
+  lineas.push('');
+
+  if (!orden.length) {
+    lineas.push('Sin datos suficientes en esta pasada.');
+  } else {
+    lineas.push(claras.length + ' señales claras de ' + orden.length + ' pares con datos' +
+      (meta && meta.totalPares && meta.totalPares !== orden.length ? ' (de ' + meta.totalPares + ' pares)' : '') + '.');
     lineas.push('');
+    lineas.push('Ranking de los ' + ((meta && meta.totalPares) || orden.length) + ' pares:');
+    orden.forEach((l, i) => {
+      const fuerza = Number.isFinite(l.fuerza) ? l.fuerza : '—';
+      lineas.push((i + 1) + '. ' + l.simbolo + ' — ' + (l.etiqueta || l.accion || 'Sin lectura') +
+        ' · ' + fuerza + '/100' + (l.confianza ? ' (' + l.confianza + ')' : ''));
+    });
+
+    if (claras.length) {
+      lineas.push('');
+      lineas.push('Detalle de las ' + Math.min(5, claras.length) + ' de mayor confianza:');
+      for (const l of claras.slice(0, 5)) {
+        const entrada = Array.isArray(l.entrada) && l.entrada.length >= 2
+          ? P.Formato.precio(l.entrada[0]) + '–' + P.Formato.precio(l.entrada[1])
+          : '—';
+        lineas.push('• ' + l.simbolo + ' · ' + (l.etiqueta || l.accion) + ' · ' + l.fuerza + '/100 (' + (l.confianza || '—') + ')');
+        lineas.push('  Entrada: ' + entrada + ' · Stop: ' + P.Formato.precio(l.stop) + ' · Objetivo: ' + P.Formato.precio(l.objetivo));
+      }
+    } else {
+      lineas.push('');
+      lineas.push('No hay señales claras en esta lectura.');
+    }
+
+    if (meta && Array.isArray(meta.errores) && meta.errores.length) {
+      lineas.push('');
+      lineas.push('Sin datos: ' + meta.errores.map((e) => e.simbolo).join(', '));
+    }
   }
 
-  lineas.push('Señales por bot:');
-  for (const senal of senales) {
-    const bot = senal.bot;
-    if (!senal.ok) {
-      lineas.push('• ' + bot.nombre + ' · ' + bot.intervalo + ' — sin datos');
+  lineas.push('');
+  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos está en el dashboard de Predictor.');
+  lineas.push('Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.');
+
+  return lineas.join('\n');
+}
+
+function contador() {
+  return { senales: 0, aciertos: 0, fallos: 0, empates: 0, sinDatos: 0 };
+}
+
+function reporteInicial(ahora = Date.now()) {
+  return {
+    ok: true,
+    version: 1,
+    horizonteMin: HORIZONTE_MIN,
+    actualizado: new Date(ahora).toISOString(),
+    desde: new Date(ahora).toISOString(),
+    totales: contador(),
+    porPar: {},
+    porConfianza: {},
+    pendientes: [],
+    ultimas: [],
+    resumen: {}
+  };
+}
+
+function normalizarReporte(previo, ahora) {
+  if (!previo || previo.version !== 1 || previo.horizonteMin !== HORIZONTE_MIN) {
+    return reporteInicial(ahora);
+  }
+  const r = previo;
+  r.ok = true;
+  r.totales = Object.assign(contador(), r.totales || {});
+  r.porPar = r.porPar && typeof r.porPar === 'object' ? r.porPar : {};
+  r.porConfianza = r.porConfianza && typeof r.porConfianza === 'object' ? r.porConfianza : {};
+  r.pendientes = Array.isArray(r.pendientes) ? r.pendientes : [];
+  r.ultimas = Array.isArray(r.ultimas) ? r.ultimas : [];
+  if (!r.desde) r.desde = new Date(ahora).toISOString();
+  return r;
+}
+
+function asegurarContador(mapa, clave) {
+  if (!mapa[clave]) mapa[clave] = contador();
+  else mapa[clave] = Object.assign(contador(), mapa[clave]);
+  return mapa[clave];
+}
+
+function sumar(reporte, senal, campo) {
+  const clave = { acierto: 'aciertos', fallo: 'fallos', empate: 'empates' }[campo] || campo;
+  reporte.totales[clave] += 1;
+  asegurarContador(reporte.porPar, senal.simbolo)[clave] += 1;
+  asegurarContador(reporte.porConfianza, senal.confianza || 'media')[clave] += 1;
+}
+
+function actualizarUltima(reporte, senal) {
+  const igual = reporte.ultimas.find((u) => u.id === senal.id);
+  if (igual) Object.assign(igual, senal);
+}
+
+function evaluarPendientes(reporte, velasPorPar, ahora) {
+  const restantes = [];
+  for (const senal of reporte.pendientes) {
+    if (ahora < senal.vence) {
+      restantes.push(senal);
       continue;
     }
-    const s = senal.datos;
-    const direccion = s.long ? 'LONG' : s.short ? 'SHORT' : 'sin señal';
-    const motivo = direccion !== 'sin señal' && s.reason ? ' — ' + limpiar(s.reason, 150) : '';
-    lineas.push('• ' + bot.nombre + ' · ' + (s.interval || bot.intervalo) + ' — ' + direccion + motivo);
-  }
+    const velas = velasPorPar.get(senal.simbolo) || [];
+    const horaObjetivo = senal.velaHora + HORIZONTE_MIN * 60 * 1000;
+    const velaObjetivo = velas.find((v) => v.hora === horaObjetivo);
 
-  return { ok: true, mensaje: lineas.join('\n') };
+    if (!velaObjetivo) {
+      if (ahora > senal.vence + HORAS_ESPERA_SIN_DATOS * 60 * 60 * 1000) {
+        senal.estado = 'cerrada';
+        senal.resultado = 'sinDatos';
+        senal.evaluadoEn = new Date(ahora).toISOString();
+        sumar(reporte, senal, 'sinDatos');
+        actualizarUltima(reporte, senal);
+      } else {
+        restantes.push(senal);
+      }
+      continue;
+    }
+
+    const cierre = velaObjetivo.cierre;
+    let resultado;
+    if (cierre === senal.precioEntrada) resultado = 'empate';
+    else if ((senal.accion === 'comprar' && cierre > senal.precioEntrada)
+      || (senal.accion === 'vender' && cierre < senal.precioEntrada)) resultado = 'acierto';
+    else resultado = 'fallo';
+
+    senal.estado = 'cerrada';
+    senal.resultado = resultado;
+    senal.precioCierre = cierre;
+    senal.evaluadoEn = new Date(ahora).toISOString();
+    sumar(reporte, senal, resultado);
+    actualizarUltima(reporte, senal);
+  }
+  reporte.pendientes = restantes;
+}
+
+function agregarSenales(reporte, lecturas) {
+  for (const lectura of ordenarLecturas(lecturas)) {
+    if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') continue;
+    if (!Number.isFinite(lectura.velaHora)) continue;
+    if (reporte.pendientes.some((p) => p.simbolo === lectura.simbolo && p.accion === lectura.accion)) continue;
+
+    const senal = {
+      id: lectura.simbolo + '|' + lectura.accion + '|' + lectura.velaHora,
+      simbolo: lectura.simbolo,
+      accion: lectura.accion,
+      etiqueta: lectura.etiqueta,
+      puntuacion: lectura.puntuacion,
+      fuerza: lectura.fuerza,
+      confianza: lectura.confianza || 'media',
+      precioEntrada: lectura.precio,
+      entrada: lectura.entrada,
+      stop: lectura.stop,
+      objetivo: lectura.objetivo,
+      velaHora: lectura.velaHora,
+      vence: lectura.velaHora + VELA_MS + HORIZONTE_MS,
+      estado: 'pendiente',
+      resultado: null,
+      precioCierre: null,
+      evaluadoEn: null
+    };
+
+    if (reporte.pendientes.some((p) => p.id === senal.id)) continue;
+
+    reporte.pendientes.push(senal);
+    reporte.ultimas.push(senal);
+    if (reporte.pendientes.length > MAX_PENDIENTES) reporte.pendientes.splice(0, reporte.pendientes.length - MAX_PENDIENTES);
+    if (reporte.ultimas.length > MAX_ULTIMAS) reporte.ultimas.splice(0, reporte.ultimas.length - MAX_ULTIMAS);
+    sumar(reporte, senal, 'senales');
+  }
+}
+
+function enriquecer(mapa) {
+  const salida = {};
+  for (const [clave, c] of Object.entries(mapa || {})) {
+    const cerradas = c.aciertos + c.fallos + c.empates;
+    salida[clave] = Object.assign({}, c, {
+      cerradas,
+      tasa: cerradas > 0 ? Number((c.aciertos / cerradas * 100).toFixed(1)) : null
+    });
+  }
+  return salida;
+}
+
+function calcularResumen(reporte) {
+  const t = reporte.totales;
+  const cerradas = t.aciertos + t.fallos + t.empates;
+  const pendientes = reporte.pendientes.length;
+  return {
+    senales: t.senales,
+    aciertos: t.aciertos,
+    fallos: t.fallos,
+    empates: t.empates,
+    sinDatos: t.sinDatos,
+    cerradas,
+    pendientes,
+    tasa: cerradas > 0 ? Number((t.aciertos / cerradas * 100).toFixed(1)) : null
+  };
+}
+
+function actualizarReporte(previo, scan, ahora = Date.now()) {
+  const reporte = normalizarReporte(previo, ahora);
+  evaluarPendientes(reporte, scan.velasPorPar || new Map(), ahora);
+  agregarSenales(reporte, scan.lecturas || []);
+  reporte.actualizado = new Date(ahora).toISOString();
+  reporte.resumen = calcularResumen(reporte);
+  reporte.porPar = enriquecer(reporte.porPar);
+  reporte.porConfianza = enriquecer(reporte.porConfianza);
+  return reporte;
+}
+
+async function cargarReporte() {
+  if (!ARCHIVO_REPORTE) return null;
+  try {
+    return JSON.parse(await readFile(ARCHIVO_REPORTE, 'utf8'));
+  } catch (error) {
+    return null;
+  }
+}
+
+async function guardarReporte(reporte) {
+  if (!ARCHIVO_REPORTE) return;
+  await mkdir(ESTADO_DIR, { recursive: true });
+  await writeFile(ARCHIVO_REPORTE, JSON.stringify(reporte, null, 2) + '\n', 'utf8');
 }
 
 function dividirTexto(texto, maximo = 3800) {
@@ -383,38 +456,27 @@ async function enviarTelegram(texto) {
 }
 
 async function principal() {
-  let web = null;
-  let motor = null;
-  const avisos = [];
+  const ahora = Date.now();
+  const P = await cargarPanel();
+  if (!P) throw new Error('no se pudo cargar el motor de Predictor Cripto');
 
-  try {
-    web = await predecirWeb();
-  } catch (e) {
-    console.error('Predictor Cripto:', limpiar(e.message, 300));
-    avisos.push('⚠️ No se pudo calcular la predicción de Predictor Cripto en esta corrida.');
+  const scan = await escanearPares(ahora);
+  if (!scan.lecturas.length) {
+    throw new Error('no hubo datos para calcular las señales de los 20 pares');
   }
 
-  try {
-    motor = await predecirMotor();
-  } catch (e) {
-    console.error('Predictor Automático:', limpiar(e.message, 300));
-    avisos.push('⚠️ No se pudo consultar el motor de Predictor Automático en esta corrida.');
+  const reportePrevio = await cargarReporte();
+  const reporte = actualizarReporte(reportePrevio, scan, ahora);
+  await guardarReporte(reporte);
+
+  const mensaje = construirMensaje(scan.lecturas, { totalPares: scan.totalPares, errores: scan.errores }, P, ahora);
+  const resumen = reporte.resumen;
+
+  if (!ESTADO_DIR) {
+    console.error('Aviso: RADAR_ESTADO_DIR no está definido; no se guardó el reporte de aciertos.');
   }
+  console.log('Reporte de aciertos: ' + JSON.stringify(resumen));
 
-  if (!web && !motor) {
-    throw new Error('no hubo datos para enviar');
-  }
-
-  const secciones = [];
-  if (web) secciones.push(web.mensaje);
-  if (motor) secciones.push(motor.mensaje);
-  if (avisos.length) secciones.push(avisos.join('\n'));
-  secciones.push(
-    'Actualizado: ' + formatoFechaVenezuela(Date.now()) + ' (hora de Venezuela)\n' +
-    'Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.'
-  );
-
-  const mensaje = secciones.join('\n\n──────────\n\n');
   if (DRY) {
     console.log(mensaje);
     console.log('\n[DRY_RUN] mensaje no enviado (' + mensaje.length + ' caracteres)');
@@ -425,7 +487,22 @@ async function principal() {
   console.log('Mensaje enviado a Telegram · ' + mensaje.length + ' caracteres');
 }
 
-principal().catch((e) => {
-  console.error('Radar de Telegram:', limpiar(e.message, 400));
-  process.exitCode = 1;
-});
+const esPrincipal = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (esPrincipal) {
+  principal().catch((e) => {
+    console.error('Radar de Telegram:', limpiar(e.message, 400));
+    process.exitCode = 1;
+  });
+}
+
+export {
+  HORIZONTE_MIN,
+  PARAMETROS,
+  MARCO,
+  actualizarReporte,
+  construirMensaje,
+  escanearPares,
+  ordenarLecturas,
+  reporteInicial,
+  calcularResumen
+};

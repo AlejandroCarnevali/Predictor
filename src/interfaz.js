@@ -45,6 +45,7 @@ function estadoInicial() {
     botsitoPensando: false,
     botsitoContexto: null,
     botsitoTop: { filas: [], momento: null, escaneando: false, error: '', marco: '', claras: 0 },
+    aciertos: { cargando: false, datos: null, error: '' },
     calculadora: { capital: 1000, riesgo: 1, stop: 2 },
     educacion: { seccion: 'velas', abiertos: {} },
     analizando: false,
@@ -927,6 +928,110 @@ const Vistas = {
       '</div>';
   },
 
+  aciertos(e) {
+    const a = e.aciertos || {};
+    const d = a.datos;
+    const cargando = Boolean(a.cargando);
+    const titulo = '<h2 class="tarjeta-titulo">' + icono('actividad') + ' Reporte de aciertos' +
+      (d && d.resumen && d.resumen.tasa !== null && d.resumen.tasa !== undefined
+        ? '<span class="chip ' + (d.resumen.tasa >= 55 ? 'alza' : d.resumen.tasa >= 45 ? 'oro' : 'baja') + '">' +
+          P.Formato.numero(d.resumen.tasa, 1) + ' %</span>'
+        : '') + '</h2>';
+    const nota = '<p class="nota">Aciertos de las señales claras del radar de Telegram (20 pares, Botsito 15m). ' +
+      'Una señal acierta si el precio cierra en la dirección indicada una hora después de emitida. ' +
+      'No es asesoría financiera.</p>';
+    const fecha = (iso) => {
+      const t = Date.parse(iso || '');
+      return Number.isFinite(t) ? P.Formato.fechaLarga(t) : '—';
+    };
+    const formatoTasa = (valor) => valor === null || valor === undefined
+      ? '—' : P.Formato.numero(Number(valor), 1) + ' %';
+
+    if (!d) {
+      return '<div class="tarjeta">' + titulo + nota +
+        '<div class="vacio">' + (cargando
+          ? '<span class="giro"></span> Cargando el reporte…'
+          : escapar(a.error || 'El reporte se está preparando.')) + '</div></div>';
+    }
+
+    const r = d.resumen || {};
+    const kpi = (etiqueta, valor, clase) => '<div class="aciertos-kpi' + (clase ? ' ' + clase : '') + '">' +
+      '<span>' + etiqueta + '</span><b>' + valor + '</b></div>';
+    const kpis = '<div class="aciertos-kpis">' +
+      kpi('Aciertos', P.Formato.numero(r.aciertos || 0, 0), 'ok') +
+      kpi('Fallos', P.Formato.numero(r.fallos || 0, 0), 'mal') +
+      kpi('Tasa de acierto', formatoTasa(r.tasa), 'ok') +
+      kpi('Pendientes', P.Formato.numero(r.pendientes || 0, 0)) +
+      '</div>';
+
+    const pares = Object.keys(d.porPar || {}).map((simbolo) => Object.assign({ simbolo }, d.porPar[simbolo]))
+      .filter((p) => Number(p.senales) > 0)
+      .sort((x, y) => (y.senales - x.senales) || (y.aciertos - x.aciertos) || x.simbolo.localeCompare(y.simbolo));
+    const filasPares = pares.map((p) => '<tr>' +
+      '<td>' + escapar(p.simbolo) + '</td>' +
+      '<td class="num">' + P.Formato.numero(p.senales || 0, 0) + '</td>' +
+      '<td class="num">' + P.Formato.numero(p.aciertos || 0, 0) + '</td>' +
+      '<td class="num">' + P.Formato.numero(p.fallos || 0, 0) + '</td>' +
+      '<td class="num">' + formatoTasa(p.tasa) + '</td>' +
+      '</tr>').join('');
+
+    const etiquetasConfianza = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+    const confianza = ['alta', 'media', 'baja'].map((clave) => {
+      const c = (d.porConfianza || {})[clave];
+      if (!c || !Number(c.senales)) return '';
+      return '<span class="chip ' + (clave === 'alta' ? 'alza' : clave === 'media' ? 'oro' : '') + '">' +
+        etiquetasConfianza[clave] + ': ' + formatoTasa(c.tasa) + ' · ' +
+        P.Formato.numero(c.cerradas || 0, 0) + ' cerradas</span>';
+    }).filter(Boolean).join(' ');
+
+    const ultimas = Array.isArray(d.ultimas) ? d.ultimas.slice().reverse().slice(0, 8) : [];
+    const filasUltimas = ultimas.map((u) => {
+      let resultado = '<span class="chip oro">Pendiente</span>';
+      if (u.estado === 'cerrada') {
+        if (u.resultado === 'acierto') resultado = '<span class="chip alza">Acertó</span>';
+        else if (u.resultado === 'fallo') resultado = '<span class="chip baja">Falló</span>';
+        else if (u.resultado === 'empate') resultado = '<span class="chip">Empate</span>';
+        else resultado = '<span class="chip">Sin datos</span>';
+      }
+      const accion = u.accion === 'comprar' ? 'Comprar' : u.accion === 'vender' ? 'Vender' : escapar(u.accion || '—');
+      return '<tr>' +
+        '<td>' + (Number.isFinite(u.velaHora) ? P.Formato.horaCorta(u.velaHora) : '—') + '</td>' +
+        '<td>' + escapar(u.simbolo || '—') + '</td>' +
+        '<td>' + accion + '</td>' +
+        '<td>' + escapar(u.confianza || '—') + '</td>' +
+        '<td>' + resultado + '</td>' +
+        '</tr>';
+    }).join('');
+
+    let cuerpo = kpis;
+    if (!Number(r.senales)) {
+      cuerpo += '<div class="vacio"><strong>Aún no hay señales registradas</strong>' +
+        'El radar guardará las señales claras y las evaluará una hora después. El reporte se llenará con las próximas corridas.</div>';
+    } else {
+      if (confianza) cuerpo += '<p class="aciertos-confianza">Por confianza: ' + confianza + '</p>';
+      if (filasPares) {
+        cuerpo += '<h3 class="aciertos-subtitulo">Por par</h3>' +
+          '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' +
+          '<th>Par</th><th class="num">Señales</th><th class="num">Aciertos</th><th class="num">Fallos</th><th class="num">Tasa</th>' +
+          '</tr></thead><tbody>' + filasPares + '</tbody></table></div>';
+      }
+      if (filasUltimas) {
+        cuerpo += '<h3 class="aciertos-subtitulo">Últimas señales</h3>' +
+          '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' +
+          '<th>Emitida</th><th>Par</th><th>Señal</th><th>Confianza</th><th>Resultado</th>' +
+          '</tr></thead><tbody>' + filasUltimas + '</tbody></table></div>';
+      }
+    }
+
+    const pie = '<div class="aciertos-pie">' +
+      '<button type="button" class="boton-mini" data-accion="refrescar-aciertos"' + (cargando ? ' disabled' : '') + '>Actualizar reporte</button>' +
+      '<span class="nota">' + (d.actualizado ? 'Actualizado ' + fecha(d.actualizado) : 'Sin actualizar') +
+      (d.desde ? ' · desde ' + fecha(d.desde) : '') + ' · horizonte ' + (d.horizonteMin || 60) + ' min</span>' +
+      '</div>';
+
+    return '<div class="tarjeta">' + titulo + nota + cuerpo + pie + '</div>';
+  },
+
   backtest(e) {
     const boton = '<button type="button" class="boton boton-primario" data-accion="backtest" ' +
       (e.backtestCargando ? 'disabled' : '') + ' style="width:auto">' +
@@ -1275,6 +1380,7 @@ function pintar() {
   escribir('botsito-sugerencias', Vistas.botsitoSugerencias(estado));
   escribir('panel-oportunidades', Vistas.oportunidades(estado));
   escribir('panel-radar', Vistas.radar(estado));
+  escribir('panel-aciertos', Vistas.aciertos(estado));
   escribir('calculadora-resultado', Vistas.calculadoraResultado(estado));
   escribir('panel-senales', Vistas.senales(estado));
   escribir('panel-rsi', Vistas.rsiPanel(estado));
@@ -2307,6 +2413,7 @@ const TOP_BOTSITO = 10;
 const INTERVALO_TOP_MS = 5 * 60 * 1000;
 let temporizadorTop = null;
 let temporizadorRelojTop = null;
+let temporizadorAciertos = null;
 let ultimoRadarPintado = 0;
 
 async function escanearBotsito() {
@@ -2354,6 +2461,36 @@ async function escanearBotsito() {
   escribir('panel-oportunidades', Vistas.oportunidades(estado));
 }
 
+async function cargarAciertos() {
+  if (estado.aciertos.cargando) return;
+  estado.aciertos = Object.assign({}, estado.aciertos, { cargando: true, error: '' });
+  escribir('panel-aciertos', Vistas.aciertos(estado));
+  if (typeof fetch !== 'function') {
+    estado.aciertos = Object.assign({}, estado.aciertos, { cargando: false, error: 'El reporte de aciertos está disponible en el panel en línea.' });
+    escribir('panel-aciertos', Vistas.aciertos(estado));
+    return;
+  }
+  try {
+    const respuesta = await fetch('/api/aciertos?t=' + Date.now(), { cache: 'no-store' });
+    const datos = await respuesta.json();
+    if (!respuesta.ok || !datos || datos.ok === false) throw new Error('HTTP ' + respuesta.status);
+    estado.aciertos = { cargando: false, datos, error: '' };
+  } catch (error) {
+    estado.aciertos = Object.assign({}, estado.aciertos, {
+      cargando: false,
+      error: 'No se pudo cargar el reporte de aciertos. Se reintentará en unos minutos.'
+    });
+  }
+  escribir('panel-aciertos', Vistas.aciertos(estado));
+}
+
+function programarAciertos() {
+  if (typeof fetch !== 'function' || typeof setInterval !== 'function') return;
+  cargarAciertos();
+  if (temporizadorAciertos) clearInterval(temporizadorAciertos);
+  temporizadorAciertos = setInterval(cargarAciertos, 5 * 60 * 1000);
+}
+
 function programarEscaneoBotsito() {
   if (typeof fetch !== 'function') return;
   if (temporizadorTop) clearInterval(temporizadorTop);
@@ -2362,8 +2499,7 @@ function programarEscaneoBotsito() {
 }
 
 function programarRelojTop() {
-  if (temporizadorRelojTop) return;
-  temporizadorRelojTop = setInterval(() => {
+  if (temporizadorRelojTop) return;  temporizadorRelojTop = setInterval(() => {
     const el = nodo('oportunidades-estado');
     if (el) el.innerHTML = Vistas.oportunidadesEstado(estado);
   }, 1000);
@@ -2449,6 +2585,7 @@ const Acciones = {
   noticias() { cargarNoticias(); },
   'preguntar-botsito': function (pregunta) { return preguntarBotsito(pregunta); },
   'escanear-botsito': function () { return escanearBotsito(); },
+  'refrescar-aciertos': function () { return cargarAciertos(); },
   'educacion-tab'(seccion) {
     if (!['velas', 'graficos', 'riesgo', 'estrategias'].includes(seccion)) return false;
     estado.educacion.seccion = seccion;
@@ -2858,6 +2995,7 @@ function iniciar() {
   cargarCinta();
   cargarNoticias();
   programarReloj();
+  programarAciertos();
   programarEscaneoBotsito();
   programarRelojTop();
   actualizarFiltroBotones();

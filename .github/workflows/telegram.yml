@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: radar-telegram
@@ -21,26 +21,36 @@ jobs:
       - name: Descargar Predictor
         uses: actions/checkout@v4
 
-      - name: Descargar Predictor Automático
+      - name: Descargar estado del reporte de aciertos
         uses: actions/checkout@v4
         with:
-          repository: AlejandroCarnevali/Predictor-Automatico
-          ref: main
-          path: predictor-automatico
+          ref: telegram-estado
+          path: estado-radar
 
       - name: Preparar Node
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      - name: Preparar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Calcular y enviar las predicciones
+      - name: Calcular y enviar las señales de los 20 pares
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          PREDICTOR_AUTOMATICO_DIR: predictor-automatico
+          RADAR_ESTADO_DIR: estado-radar/estado
         run: node automatizacion/telegram_radar.mjs
+
+      - name: Guardar reporte de aciertos
+        working-directory: estado-radar
+        run: |
+          git config user.name "Predictor Radar"
+          git config user.email "radar@users.noreply.github.com"
+          # La rama es el estado actual del reporte: un commit reemplazado por corrida.
+          git checkout --orphan estado-actual
+          git rm -rf --cached .
+          git add estado
+          if git diff --cached --quiet; then
+            echo "Sin cambios en el reporte"
+          else
+            git commit -m "chore: actualizar reporte de aciertos del radar"
+            git push --force origin HEAD:telegram-estado
+          fi

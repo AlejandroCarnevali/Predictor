@@ -2360,6 +2360,44 @@ await prueba('el master aprueba y rechaza solicitudes de plan', () => {
   igual(C.solicitudPendiente(ana.id), null, 'sin solicitudes pendientes');
 });
 
+await prueba('el reporte de aciertos pinta resumen, pares y últimas señales', () => {
+  const e = I.estadoInicial();
+  e.aciertos = {
+    cargando: false,
+    error: '',
+    datos: {
+      ok: true,
+      horizonteMin: 60,
+      actualizado: '2026-12-23T15:00:00.000Z',
+      desde: '2026-12-22T15:00:00.000Z',
+      resumen: { senales: 3, aciertos: 2, fallos: 1, empates: 0, pendientes: 1, cerradas: 3, sinDatos: 0, tasa: 66.7 },
+      porPar: {
+        'SOL/USDT': { senales: 2, aciertos: 2, fallos: 0, empates: 0, sinDatos: 0, cerradas: 2, tasa: 100 },
+        'ETH/USDT': { senales: 1, aciertos: 0, fallos: 1, empates: 0, sinDatos: 0, cerradas: 1, tasa: 0 }
+      },
+      porConfianza: {
+        alta: { senales: 1, aciertos: 1, fallos: 0, empates: 0, sinDatos: 0, cerradas: 1, tasa: 100 },
+        media: { senales: 2, aciertos: 1, fallos: 1, empates: 0, sinDatos: 0, cerradas: 2, tasa: 50 }
+      },
+      pendientes: [{ simbolo: 'SOL/USDT', accion: 'comprar', estado: 'pendiente' }],
+      ultimas: [
+        { simbolo: 'SOL/USDT', accion: 'comprar', confianza: 'alta', velaHora: 1766500000000, estado: 'cerrada', resultado: 'acierto' },
+        { simbolo: 'ETH/USDT', accion: 'vender', confianza: 'media', velaHora: 1766490000000, estado: 'pendiente', resultado: null }
+      ]
+    }
+  };
+  const v = I.Vistas.aciertos(e);
+  afirmar(v.includes('Reporte de aciertos'), 'título');
+  afirmar(v.includes('66,7 %'), 'tasa global');
+  afirmar(v.includes('SOL/USDT') && v.includes('ETH/USDT'), 'pares');
+  afirmar(v.includes('Acertó') && v.includes('Pendiente'), 'resultados');
+  afirmar(v.includes('Por confianza') && v.includes('Alta'), 'desglose por confianza');
+  afirmar(v.includes('data-accion="refrescar-aciertos"'), 'botón de actualizar');
+  afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
+  const vacio = I.Vistas.aciertos(I.estadoInicial());
+  afirmar(vacio.includes('se está preparando') || vacio.includes('Cargando'), 'estado inicial');
+});
+
 /* ------------------------------------------------------------ resumen */
 
 const ok = total - fallos;

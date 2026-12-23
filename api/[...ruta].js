@@ -12,8 +12,11 @@
 
 const ESTADO_URL = process.env.PREDICTOR_AUTOMATICO_ESTADO_URL
   || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/automatico-nube/estado/automatico.json';
+const REPORTE_RADAR_URL = process.env.PREDICTOR_TELEGRAM_REPORTE_URL
+  || 'https://raw.githubusercontent.com/AlejandroCarnevali/Predictor/telegram-estado/estado/aciertos.json';
 const CACHE_MS = 15000;
 let cache = { at: 0, data: null };
+let cacheReporte = { at: 0, data: null };
 
 function json(res, status, payload) {
   res.statusCode = status;
@@ -61,6 +64,19 @@ async function estadoNube() {
   return datos;
 }
 
+async function reporteRadar() {
+  const ahora = Date.now();
+  if (cacheReporte.data && ahora - cacheReporte.at < CACHE_MS) return cacheReporte.data;
+  const respuesta = await fetch(REPORTE_RADAR_URL + '?t=' + Math.floor(ahora / CACHE_MS), {
+    cache: 'no-store',
+    headers: { Accept: 'application/json' }
+  });
+  if (!respuesta.ok) throw new Error('El reporte del radar respondió ' + respuesta.status + '.');
+  const datos = await respuesta.json();
+  cacheReporte = { at: ahora, data: datos };
+  return datos;
+}
+
 module.exports = async function handler(req, res) {
   const ruta = routeOf(req);
   const consulta = queryOf(req);
@@ -69,6 +85,21 @@ module.exports = async function handler(req, res) {
 
   if (ruta === 'salud') {
     return json(res, 200, { ok: true, nube: true, version: 'nube', origen: 'github-actions' });
+  }
+
+  if (ruta === 'aciertos') {
+    if (metodo !== 'GET') {
+      return json(res, 409, { ok: false, error: 'El reporte de aciertos es de solo lectura.' });
+    }
+    try {
+      const datos = await reporteRadar();
+      return json(res, 200, Object.assign({}, datos, { ok: true, origen: 'telegram-estado' }));
+    } catch (error) {
+      return json(res, 503, {
+        ok: false,
+        error: 'El reporte de aciertos todavía no está disponible. Se actualizará en la próxima corrida del radar.'
+      });
+    }
   }
 
   const soloLectura = new Set(['bots', 'resumen', 'cuenta', 'diario', 'botsito', 'backtest', 'motor']);

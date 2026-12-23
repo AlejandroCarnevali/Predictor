@@ -82,6 +82,8 @@ prueba('el Bot automático no está en la landing y sí en el panel principal', 
   afirmar(panel.includes('id="panel-automatico"'), 'el panel principal debe tener la sección del bot');
   afirmar(panel.includes('src="automatico.html?embebido=1"'), 'el bot debe estar incrustado en el panel');
   afirmar(panel.includes('href="#panel-automatico"'), 'el panel debe tener acceso directo al bot');
+  afirmar(panel.includes('id="panel-aciertos"'), 'el panel debe tener el reporte de aciertos');
+  afirmar(panel.includes('href="#panel-aciertos"'), 'el panel debe tener acceso directo al reporte');
 });
 
 prueba('enlaza con el registro, el acceso y el panel', () => {
