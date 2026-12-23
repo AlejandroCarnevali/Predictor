@@ -291,3 +291,30 @@ Node 24 y Python con Pillow/numpy; no hace falta ffmpeg) y se verifica desde
 `videos-instagram/fuente/` con `node verificar-videos.mjs` (3/3) y
 `python verificar-carruseles.py` (21 slides, 3 hojas, 3 portadas).
 
+## 13. Radar de Telegram (24/7)
+
+El flujo [`.github/workflows/telegram.yml`](.github/workflows/telegram.yml)
+corre en GitHub Actions (cada hora y también a mano) sin depender de que el
+navegador o el PC estén encendidos. El script
+[`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) calcula:
+
+- la **predicción de Predictor Cripto** con los mismos módulos de `src/panel.js`
+  y datos públicos de Binance (por defecto `BTC/USDT`, `15m`, estrategia de
+  Bandas de Bollinger + RSI);
+- las **lecturas de Botsito y las señales** de todos los bots habilitados de
+  `Predictor-Automatico`, consultando su CLI en modo solo lectura.
+
+Envía un resumen al chat privado de Telegram configurado. Los secretos viven en
+GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
+en el repositorio. Para probar sin enviar:
+
+```powershell
+$env:DRY_RUN = '1'
+$env:PREDICTOR_AUTOMATICO_DIR = '..\predictor-automatico'
+node automatizacion\telegram_radar.mjs
+```
+
+El botón «Enviar a Telegram» del panel sigue siendo un enlace de compartir
+manual; el radar automático es independiente. Los mensajes son informativos y no
+son asesoría financiera ni promesa de rendimiento.
+

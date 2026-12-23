@@ -1,0 +1,46 @@
+name: Radar de Telegram
+
+on:
+  schedule:
+    # Cada hora en punto (UTC). GitHub puede retrasar el inicio unos minutos.
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-telegram
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar Predictor
+        uses: actions/checkout@v4
+
+      - name: Descargar Predictor Automático
+        uses: actions/checkout@v4
+        with:
+          repository: AlejandroCarnevali/Predictor-Automatico
+          ref: main
+          path: predictor-automatico
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Calcular y enviar las predicciones
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PREDICTOR_AUTOMATICO_DIR: predictor-automatico
+        run: node automatizacion/telegram_radar.mjs
