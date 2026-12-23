@@ -369,14 +369,19 @@ responde en `/api/*` con la misma forma que el servidor local.
 - **Sin claves ni órdenes reales.** El script
   [`automatizacion/automatico_nube.py`](automatizacion/automatico_nube.py) elimina
   las variables de Binance del entorno y ejecuta solo `paper`.
-- **Selección de pares en la nube.** En «Elegir bot» hay un selector para cada uno
-  de los cinco bots con los 20 pares. La selección se guarda en `pares.json` de la
-  rama `automatico-config` y el flujo descarga esa rama y aplica un par por bot.
-  El panel guarda con un token de GitHub de alcance fino para Predictor
-  (`Contents: Read and write`) que el dueño pega una vez; el token queda en el
-  `localStorage` del navegador y se envía directo a GitHub, no a la API de
-  Vercel. Sin token se ve la selección pero no se guarda. El cambio se aplica en
-  la siguiente corrida.
+- **Selección y simulación por usuario en la nube.** En «Elegir bot» hay un
+  selector para cada uno de los cinco bots con los 20 pares. Cada cuenta local de
+  Predictor usa su propio ID (la API guarda solo su hash) y guarda su selección
+  en `usuarios` de `pares.json` en la rama `automatico-config`. El flujo corre
+  los cinco bots con una cartera y un estado propios en
+  `estado/usuarios/<hash>/automatico.json`; mientras ese estado no existe, el
+  panel muestra la simulación base. El guardado no pide token en el navegador:
+  la API lo hace en GitHub con el token del servidor configurado en Vercel para
+  **Production**. Se admiten `PREDICTOR_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`
+  o `GITHUB_PAT`, con permiso `Contents: Read and write` sobre Predictor.
+  El cambio se aplica en la siguiente corrida. La separación por usuario se
+  apoya en el ID local de la cuenta; todavía no es una autenticación de servidor
+  de la Central.
 - **Solo lectura operativa.** El panel oculta encender, detener, freno, cierre y
   reinicio. Las rutas de control no están habilitadas en la nube; esta fase no
   opera.

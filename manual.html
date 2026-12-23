@@ -935,13 +935,13 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       <p>En la nube las pantallas muestran el estado, Botsito, el backtest y el historial, pero
       encender, detener, frenar, cerrar o reiniciar no están disponibles: la simulación no se
       controla desde la web y no envía órdenes.</p>
-      <p><strong>Selección de pares en la nube:</strong> en «Elegir bot», el dueño del proyecto puede
-      asignar a cada uno de los cinco bots un par distinto de los 20. La elección se guarda en la
-      rama <code>automatico-config</code> de GitHub y se aplica en la próxima corrida. Para guardarla
-      hay que pegar un token de GitHub de alcance fino con permiso <strong>Contents: Read and write</strong>
-      sobre el repositorio Predictor; el token queda solo en el navegador. Sin token se ve la
-      selección actual, pero no se puede guardar. Los demás controles de encendido, freno y cierre
-      siguen desactivados en la nube.</p>
+      <p><strong>Selección de pares y simulación por usuario:</strong> en «Elegir bot», cada usuario
+      puede asignar a cada uno de los cinco bots un par distinto de los 20. La elección se guarda
+      en la rama <code>automatico-config</code> de GitHub y se aplica en la próxima corrida. Cada
+      usuario tiene su propia cartera y su propio estado; mientras se crea el primero, se muestra la
+      simulación base. El usuario no pega ningún token: el guardado lo hace la API con el token de
+      GitHub configurado en Vercel. Los demás controles de encendido, freno y cierre siguen
+      desactivados en la nube.</p>
 
       <h3>Simulación primero, real después</h3>
       <p>La simulación usa <strong>precios reales de Binance</strong> y dinero imaginario: sirve
