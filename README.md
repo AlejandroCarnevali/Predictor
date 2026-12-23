@@ -374,8 +374,9 @@ responde en `/api/*` con la misma forma que el servidor local.
   rama `automatico-config` y el flujo descarga esa rama y aplica un par por bot.
   El panel guarda con un token de GitHub de alcance fino para Predictor
   (`Contents: Read and write`) que el dueño pega una vez; el token queda en el
-  `localStorage` del navegador y no pasa por Vercel. Sin token se ve la selección
-  pero no se guarda. El cambio se aplica en la siguiente corrida.
+  `localStorage` del navegador y se envía directo a GitHub, no a la API de
+  Vercel. Sin token se ve la selección pero no se guarda. El cambio se aplica en
+  la siguiente corrida.
 - **Solo lectura operativa.** El panel oculta encender, detener, freno, cierre y
   reinicio. Las rutas de control no están habilitadas en la nube; esta fase no
   opera.
