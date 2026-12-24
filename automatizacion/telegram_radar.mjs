@@ -205,7 +205,9 @@ async function escanearPares(ahora = Date.now()) {
 
 function construirMensaje(lecturas, meta, P, ahora) {
   const orden = ordenarLecturas(lecturas);
-  const claras = orden.filter((l) => l.accion === 'comprar' || l.accion === 'vender');
+  const abiertos = new Set((meta && Array.isArray(meta.enCurso)) ? meta.enCurso : []);
+  const claras = orden.filter((l) => (l.accion === 'comprar' || l.accion === 'vender') && !abiertos.has(l.simbolo));
+  const enCurso = orden.filter((l) => abiertos.has(l.simbolo)).length;
   const lineas = [];
 
   lineas.push('📈 <b>Señales de los 20 pares · Predictor</b>');
@@ -216,17 +218,24 @@ function construirMensaje(lecturas, meta, P, ahora) {
   if (!orden.length) {
     lineas.push('Sin datos suficientes en esta pasada.');
   } else {
-    lineas.push(claras.length + ' señales claras de ' + orden.length + ' pares con datos' +
+    const textoNuevas = claras.length === 1 ? '1 señal nueva' : claras.length + ' señales nuevas';
+    lineas.push(textoNuevas + ' de ' + orden.length + ' pares con datos' +
+      (enCurso ? '; ' + enCurso + ' en curso' : '') +
       (meta && meta.totalPares && meta.totalPares !== orden.length ? ' (de ' + meta.totalPares + ' pares)' : '') + '.');
     lineas.push('');
     lineas.push('Ranking de los ' + ((meta && meta.totalPares) || orden.length) + ' pares:');
     const anchoPar = Math.max(...orden.map((l) => String(l.simbolo).length));
-    const anchoAccion = Math.max(...orden.map((l) => String(l.etiqueta || l.accion || 'Sin lectura').length));
+    const anchoAccion = Math.max(
+      ...orden.map((l) => String(l.etiqueta || l.accion || 'Sin lectura').length),
+      'En curso'.length
+    );
     const filasRanking = orden.map((l, i) => {
       const numero = String(i + 1).padStart(2, ' ');
       const par = String(l.simbolo).padEnd(anchoPar, ' ');
-      const etiqueta = String(l.etiqueta || l.accion || 'Sin lectura');
-      const accion = iconoAccion(l.accion) + ' ' + etiqueta.padEnd(anchoAccion, ' ');
+      const enMarcha = abiertos.has(l.simbolo);
+      const etiqueta = enMarcha ? 'En curso' : String(l.etiqueta || l.accion || 'Sin lectura');
+      const icono = enMarcha ? '⏳' : iconoAccion(l.accion);
+      const accion = icono + ' ' + etiqueta.padEnd(anchoAccion, ' ');
       const fuerza = String(Number.isFinite(l.fuerza) ? l.fuerza : '—').padStart(3, ' ');
       return numero + '. ' + par + ' — ' + accion + ' · ' + fuerza + '/100' +
         (l.confianza ? ' (' + l.confianza + ')' : '');
@@ -235,8 +244,11 @@ function construirMensaje(lecturas, meta, P, ahora) {
     lineas.push('<pre>' + filasRanking.join('\n') + '</pre>');
 
     if (claras.length) {
+      const totalDetalle = Math.min(5, claras.length);
       lineas.push('');
-      lineas.push('<b>Detalle de las ' + Math.min(5, claras.length) + ' de mayor confianza:</b>');
+      lineas.push('<b>Detalle de ' + (totalDetalle === 1
+        ? 'la nueva de mayor confianza'
+        : 'las ' + totalDetalle + ' nuevas de mayor confianza') + ':</b>');
       lineas.push('');
       for (const l of claras.slice(0, 5)) {
         const entrada = Array.isArray(l.entrada) && l.entrada.length >= 2
@@ -251,7 +263,11 @@ function construirMensaje(lecturas, meta, P, ahora) {
       }
     } else {
       lineas.push('');
-      lineas.push('⚪ <b>No hay señales claras en esta lectura.</b>');
+      lineas.push(enCurso
+        ? (enCurso === 1
+          ? '⚪ <b>No hay señales nuevas; 1 sigue en curso.</b>'
+          : '⚪ <b>No hay señales nuevas; ' + enCurso + ' siguen en curso.</b>')
+        : '⚪ <b>No hay señales claras en esta lectura.</b>');
     }
 
     if (meta && Array.isArray(meta.errores) && meta.errores.length) {
@@ -261,6 +277,7 @@ function construirMensaje(lecturas, meta, P, ahora) {
   }
 
   lineas.push('');
+  lineas.push('No se envía otra predicción de un par hasta que su anterior toque Stop u Objetivo; mientras tanto figura «En curso».');
   lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos del dashboard usa solo las señales de confianza alta.');
   lineas.push('Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.');
 
@@ -282,8 +299,26 @@ function reporteInicial(ahora = Date.now()) {
     porPar: {},
     porConfianza: {},
     pendientes: [],
+    abiertas: {},
+    enCurso: [],
     ultimas: [],
     resumen: {}
+  };
+}
+
+function abrirPrediccion(lectura, ahora) {
+  return {
+    simbolo: lectura.simbolo,
+    accion: lectura.accion,
+    etiqueta: lectura.etiqueta,
+    confianza: lectura.confianza || 'media',
+    fuerza: lectura.fuerza,
+    precio: lectura.precio,
+    entrada: lectura.entrada,
+    stop: lectura.stop,
+    objetivo: lectura.objetivo,
+    velaHora: lectura.velaHora,
+    abiertaEn: new Date(ahora).toISOString()
   };
 }
 
@@ -298,6 +333,27 @@ function normalizarReporte(previo, ahora) {
   r.porConfianza = r.porConfianza && typeof r.porConfianza === 'object' ? r.porConfianza : {};
   r.pendientes = Array.isArray(r.pendientes) ? r.pendientes : [];
   r.ultimas = Array.isArray(r.ultimas) ? r.ultimas : [];
+  if (!r.abiertas || typeof r.abiertas !== 'object' || Array.isArray(r.abiertas)) {
+    r.abiertas = {};
+    // Migración: las señales de confianza alta que ya estaban abiertas antes de
+    // esta regla quedan como predicciones en curso.
+    for (const senal of r.pendientes) {
+      if (!senal || !senal.simbolo) continue;
+      r.abiertas[senal.simbolo] = Object.assign(abrirPrediccion({
+        simbolo: senal.simbolo,
+        accion: senal.accion,
+        etiqueta: senal.etiqueta,
+        confianza: senal.confianza,
+        fuerza: senal.fuerza,
+        precio: senal.precioEntrada,
+        entrada: senal.entrada,
+        stop: senal.stop,
+        objetivo: senal.objetivo,
+        velaHora: senal.velaHora
+      }, ahora), { idOriginal: senal.id || null });
+    }
+  }
+  r.enCurso = Array.isArray(r.enCurso) ? r.enCurso : [];
   if (!r.desde) r.desde = new Date(ahora).toISOString();
   return r;
 }
@@ -361,11 +417,54 @@ function evaluarPendientes(reporte, velasPorPar, ahora) {
   reporte.pendientes = restantes;
 }
 
-function agregarSenales(reporte, lecturas) {
+function evaluarAbiertas(reporte, velasPorPar) {
+  for (const [simbolo, prediccion] of Object.entries(reporte.abiertas || {})) {
+    if (!prediccion) {
+      delete reporte.abiertas[simbolo];
+      continue;
+    }
+    const stop = Number(prediccion.stop);
+    const objetivo = Number(prediccion.objetivo);
+    if (!Number.isFinite(stop) || !Number.isFinite(objetivo)) continue;
+    const velas = velasPorPar.get(simbolo) || [];
+    for (const vela of velas) {
+      if (!(vela.hora > prediccion.velaHora)) continue;
+      const alto = Number(vela.alto);
+      const bajo = Number(vela.bajo);
+      let tocada = false;
+      if (prediccion.accion === 'comprar') {
+        if (bajo <= stop) tocada = true;
+        else if (alto >= objetivo) tocada = true;
+      } else {
+        if (alto >= stop) tocada = true;
+        else if (bajo <= objetivo) tocada = true;
+      }
+      if (tocada) {
+        // Si una misma vela toca Stop y Objetivo, se cierra como Stop
+        // (criterio conservador).
+        delete reporte.abiertas[simbolo];
+        break;
+      }
+    }
+  }
+}
+
+function registrarAbiertas(reporte, lecturas, enCurso, ahora) {
+  for (const lectura of ordenarLecturas(lecturas)) {
+    if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') continue;
+    if (enCurso.has(lectura.simbolo)) continue;
+    if (!Number.isFinite(lectura.velaHora)) continue;
+    if (!Number.isFinite(Number(lectura.stop)) || !Number.isFinite(Number(lectura.objetivo))) continue;
+    reporte.abiertas[lectura.simbolo] = abrirPrediccion(lectura, ahora);
+  }
+}
+
+function agregarSenales(reporte, lecturas, enCurso = new Set()) {
   for (const lectura of ordenarLecturas(lecturas)) {
     if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') continue;
     // El reporte mide únicamente las señales de mayor confianza (alta).
     if (lectura.confianza !== 'alta') continue;
+    if (enCurso.has(lectura.simbolo)) continue;
     if (!Number.isFinite(lectura.velaHora)) continue;
     if (reporte.pendientes.some((p) => p.simbolo === lectura.simbolo && p.accion === lectura.accion)) continue;
 
@@ -429,8 +528,13 @@ function calcularResumen(reporte) {
 
 function actualizarReporte(previo, scan, ahora = Date.now()) {
   const reporte = normalizarReporte(previo, ahora);
-  evaluarPendientes(reporte, scan.velasPorPar || new Map(), ahora);
-  agregarSenales(reporte, scan.lecturas || []);
+  const velasPorPar = scan.velasPorPar || new Map();
+  evaluarPendientes(reporte, velasPorPar, ahora);
+  evaluarAbiertas(reporte, velasPorPar);
+  const enCurso = new Set(Object.keys(reporte.abiertas || {}));
+  agregarSenales(reporte, scan.lecturas || [], enCurso);
+  registrarAbiertas(reporte, scan.lecturas || [], enCurso, ahora);
+  reporte.enCurso = Array.from(enCurso).sort();
   reporte.actualizado = new Date(ahora).toISOString();
   reporte.resumen = calcularResumen(reporte);
   reporte.porPar = enriquecer(reporte.porPar);
@@ -515,7 +619,11 @@ async function principal() {
   const reporte = actualizarReporte(reportePrevio, scan, ahora);
   await guardarReporte(reporte);
 
-  const mensaje = construirMensaje(scan.lecturas, { totalPares: scan.totalPares, errores: scan.errores }, P, ahora);
+  const mensaje = construirMensaje(scan.lecturas, {
+    totalPares: scan.totalPares,
+    errores: scan.errores,
+    enCurso: reporte.enCurso
+  }, P, ahora);
   const resumen = reporte.resumen;
 
   if (!ESTADO_DIR) {

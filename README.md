@@ -324,6 +324,15 @@ devolvía velas de 2024. Además, el radar descarga cada par con su última vela
 descarta cualquier lectura con datos de más de dos horas, para no emitir señales
 atrasadas.
 
+**Una predicción abierta bloquea su par.** El radar guarda en `aciertos.json` un
+registro `abiertas` por par con la entrada, el Stop y el Objetivo. Mientras esté
+abierta, el par aparece como «En curso» en el ranking y no se reenvía como señal
+nueva; se libera cuando una vela cerrada posterior a la emisión toca su Stop o su
+Objetivo (si una misma vela toca ambos, se toma el Stop). No hay cierre por
+tiempo: si no toca ninguno, el par sigue abierto. Las señales nuevas de otros
+pares continúan saliendo. El reporte de aciertos de confianza alta conserva su
+medición a una hora.
+
 Envía el resumen al chat privado de Telegram configurado. Los secretos viven en
 GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
 en el repositorio. El reporte de aciertos se guarda en la rama
