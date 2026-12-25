@@ -484,7 +484,8 @@ figcaption { margin-top: 7px; color: var(--tenue); font-size: 12px; }
       <p>El radar automático de Telegram analiza los veinte pares del panel y envía solo las señales de
       <strong>confianza mayor a 65/100</strong>, con el detalle de las de mayor fuerza. La tarjeta
       <strong>Reporte de aciertos</strong> resume solo esas señales: aciertos, fallos, tasa, pendientes y tabla
-      por par. Las señales de 65 o menos se descartan.</p>
+      por par. Cada última señal incluye una columna <strong>Nivel</strong> con su confianza exacta
+      (por ejemplo <code>72/100</code>) y su categoría. Las señales de 65 o menos se descartan.</p>
       <p>Una señal se considera <strong>acertada</strong> si el precio cierra en la dirección indicada una hora
       después de emitida; si cierra en contra es un fallo. El reporte se llena solo con las corridas reales del
       radar, no se edita a mano y se actualiza cada pocos minutos. El botón <strong>Aciertos</strong> de la

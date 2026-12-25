@@ -938,8 +938,8 @@ const Vistas = {
           P.Formato.numero(d.resumen.tasa, 1) + ' %</span>'
         : '') + '</h2>';
     const nota = '<p class="nota">Aciertos de las señales con <b>confianza mayor a 65/100</b> (fuerza de Botsito) del radar de Telegram (20 pares, 15m). ' +
-      'Las señales de 65 o menos se descartan. Una señal acierta si el precio cierra en la dirección indicada una hora después de emitida. ' +
-      'No es asesoría financiera.</p>';
+      'Las señales de 65 o menos se descartan. La tabla de últimas señales muestra el nivel exacto (fuerza/100) y la categoría de cada predicción. ' +
+      'Una señal acierta si el precio cierra en la dirección indicada una hora después de emitida. No es asesoría financiera.</p>';
     const fecha = (iso) => {
       const t = Date.parse(iso || '');
       return Number.isFinite(t) ? P.Formato.fechaLarga(t) : '—';
@@ -994,10 +994,14 @@ const Vistas = {
         else resultado = '<span class="chip">Sin datos</span>';
       }
       const accion = u.accion === 'comprar' ? 'Comprar' : u.accion === 'vender' ? 'Vender' : escapar(u.accion || '—');
+      const fuerza = u.fuerza !== null && u.fuerza !== undefined && u.fuerza !== ''
+        ? Number(u.fuerza) : NaN;
+      const nivel = Number.isFinite(fuerza) ? P.Formato.numero(fuerza, 0) + '/100' : '—';
       return '<tr>' +
         '<td>' + (Number.isFinite(u.velaHora) ? P.Formato.horaCorta(u.velaHora) : '—') + '</td>' +
         '<td>' + escapar(u.simbolo || '—') + '</td>' +
         '<td>' + accion + '</td>' +
+        '<td class="num">' + nivel + '</td>' +
         '<td>' + escapar(u.confianza || '—') + '</td>' +
         '<td>' + resultado + '</td>' +
         '</tr>';
@@ -1018,7 +1022,9 @@ const Vistas = {
       if (filasUltimas) {
         cuerpo += '<h3 class="aciertos-subtitulo">Últimas señales</h3>' +
           '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' +
-          '<th>Emitida</th><th>Par</th><th>Señal</th><th>Confianza</th><th>Resultado</th>' +
+          '<th>Emitida</th><th>Par</th><th>Señal</th>' +
+          '<th class="num" title="Nivel de confianza (fuerza de Botsito) sobre 100">Nivel</th>' +
+          '<th>Confianza</th><th>Resultado</th>' +
           '</tr></thead><tbody>' + filasUltimas + '</tbody></table></div>';
       }
     }

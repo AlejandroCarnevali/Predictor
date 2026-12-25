@@ -422,10 +422,12 @@ evalúa **una hora después** de emitida:
 - **sin datos** si la vela objetivo no está disponible.
 
 El reporte muestra aciertos, fallos, tasa, pendientes, desglose por confianza
-(solo alta), tabla por par y últimas señales. Empieza vacío y se llena con las
-corridas reales del radar; no se rellenan cifras a mano. El panel refresca la
-consulta cada 5 minutos y ofrece «Actualizar reporte». La rama de estado se
-reemplaza con un único commit por ejecución, igual que `automatico-nube`. Al
-cambiar el criterio a **confianza mayor a 65/100** se reinició el reporte para
-descartar las señales de 65 o menos que se habían contabilizado antes.
+(solo alta), tabla por par y últimas señales. Cada última señal muestra ahora su
+**nivel numérico de confianza** (`fuerza/100`, por ejemplo `72/100`) y su
+categoría Alta/Media/Baja. Empieza vacío y se llena con las corridas reales del
+radar; no se rellenan cifras a mano. El panel refresca la consulta cada 5 minutos
+y ofrece «Actualizar reporte». La rama de estado se reemplaza con un único commit
+por ejecución, igual que `automatico-nube`. Al cambiar el criterio a
+**confianza mayor a 65/100** se reinició el reporte para descartar las señales de
+65 o menos que se habían contabilizado antes.
 

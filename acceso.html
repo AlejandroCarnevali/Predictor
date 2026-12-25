@@ -1389,7 +1389,21 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
 
 /* ---------------------------------------------------------- educación */
 
-.enlace-educacion { display: inline-flex; align-items: center; text-decoration: none; }
+.enlace-educacion, .enlace-automatico, .enlace-aciertos { display: inline-flex; align-items: center; text-decoration: none; }
+.marco-automatico { display: block; width: 100%; min-height: 700px; margin-top: 12px; border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); }
+#panel-aciertos, #panel-automatico { scroll-margin-top: 96px; }
+@media (max-width: 900px) { #panel-aciertos, #panel-automatico { scroll-margin-top: 150px; } }
+.aciertos-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.aciertos-kpi { border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; background: var(--fondo-2); }
+.aciertos-kpi span { display: block; color: var(--tenue); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.aciertos-kpi b { display: block; margin-top: 3px; font-size: 22px; }
+.aciertos-kpi.ok b { color: var(--sube); }
+.aciertos-kpi.mal b { color: var(--baja); }
+.aciertos-confianza { margin: 6px 0 14px; line-height: 2; }
+.aciertos-subtitulo { font-size: 13px; margin: 18px 0 8px; color: var(--tenue); text-transform: uppercase; letter-spacing: .05em; }
+.aciertos-pie { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.aciertos-pie .nota { margin: 0; }
+@media (max-width: 760px) { .aciertos-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .educacion { display: flex; flex-direction: column; gap: 12px; }
 .edu-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
 .edu-cabecera .tarjeta-titulo { margin-bottom: 4px; }
@@ -1593,7 +1607,7 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
 </div>
 
 <script>
-/* Predictor Cripto — acceso, generado por build.mjs el 2026-12-23T02:50:56.452Z */
+/* Predictor Cripto — acceso, generado por build.mjs el 2026-12-25T18:27:07.520Z */
 
 /* ============================================================
    Predictor Cripto — cuentas, sesión y suscripción.

@@ -2381,8 +2381,8 @@ await prueba('el reporte de aciertos pinta resumen, pares y últimas señales', 
       },
       pendientes: [{ simbolo: 'SOL/USDT', accion: 'comprar', estado: 'pendiente' }],
       ultimas: [
-        { simbolo: 'SOL/USDT', accion: 'comprar', confianza: 'alta', velaHora: 1766500000000, estado: 'cerrada', resultado: 'acierto' },
-        { simbolo: 'ETH/USDT', accion: 'vender', confianza: 'media', velaHora: 1766490000000, estado: 'pendiente', resultado: null }
+        { simbolo: 'SOL/USDT', accion: 'comprar', confianza: 'alta', fuerza: 72, velaHora: 1766500000000, estado: 'cerrada', resultado: 'acierto' },
+        { simbolo: 'ETH/USDT', accion: 'vender', confianza: 'media', fuerza: 58, velaHora: 1766490000000, estado: 'pendiente', resultado: null }
       ]
     }
   };
@@ -2392,6 +2392,8 @@ await prueba('el reporte de aciertos pinta resumen, pares y últimas señales', 
   afirmar(v.includes('SOL/USDT') && v.includes('ETH/USDT'), 'pares');
   afirmar(v.includes('Acertó') && v.includes('Pendiente'), 'resultados');
   afirmar(v.includes('Por confianza') && v.includes('Alta'), 'desglose por confianza');
+  afirmar(v.includes('Nivel') && v.includes('72/100') && v.includes('58/100'),
+    'cada última señal muestra su nivel numérico de confianza');
   afirmar(v.includes('data-accion="refrescar-aciertos"'), 'botón de actualizar');
   afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
   const vacio = I.Vistas.aciertos(I.estadoInicial());
