@@ -937,8 +937,8 @@ const Vistas = {
         ? '<span class="chip ' + (d.resumen.tasa >= 55 ? 'alza' : d.resumen.tasa >= 45 ? 'oro' : 'baja') + '">' +
           P.Formato.numero(d.resumen.tasa, 1) + ' %</span>'
         : '') + '</h2>';
-    const nota = '<p class="nota">Aciertos de las señales de <b>confianza alta</b> del radar de Telegram (20 pares, Botsito 15m). ' +
-      'No se incluyen las señales medias ni bajas. Una señal acierta si el precio cierra en la dirección indicada una hora después de emitida. ' +
+    const nota = '<p class="nota">Aciertos de las señales con <b>confianza mayor a 65/100</b> (fuerza de Botsito) del radar de Telegram (20 pares, 15m). ' +
+      'Las señales de 65 o menos se descartan. Una señal acierta si el precio cierra en la dirección indicada una hora después de emitida. ' +
       'No es asesoría financiera.</p>';
     const fecha = (iso) => {
       const t = Date.parse(iso || '');
@@ -1005,8 +1005,8 @@ const Vistas = {
 
     let cuerpo = kpis;
     if (!Number(r.senales)) {
-      cuerpo += '<div class="vacio"><strong>Aún no hay señales de confianza alta</strong>' +
-        'El radar guardará solo las señales de confianza alta y las evaluará una hora después. El reporte se llenará con las próximas corridas.</div>';
+      cuerpo += '<div class="vacio"><strong>Aún no hay señales con confianza mayor a 65/100</strong>' +
+        'El radar guardará solo las señales con confianza mayor a 65/100 y las evaluará una hora después. El reporte se llenará con las próximas corridas.</div>';
     } else {
       if (confianza) cuerpo += '<p class="aciertos-confianza">Por confianza: ' + confianza + '</p>';
       if (filasPares) {

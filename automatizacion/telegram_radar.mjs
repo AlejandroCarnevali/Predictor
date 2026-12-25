@@ -36,6 +36,7 @@ const VELA_MS = 15 * 60 * 1000;
 const MAX_ULTIMAS = 60;
 const MAX_PENDIENTES = 200;
 const HORAS_ESPERA_SIN_DATOS = 6;
+const CONFIANZA_MINIMA = 65;
 
 // Valores por defecto que usa el panel de Predictor Cripto.
 const PARAMETROS = {
@@ -86,6 +87,13 @@ function marcaAccion(accion, etiqueta) {
 function esChatGrupal(destino) {
   const id = String(destino || '').trim();
   return id.startsWith('-') || id.startsWith('@');
+}
+
+function esPrediccion(lectura) {
+  if (!lectura) return false;
+  if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') return false;
+  const fuerza = Number(lectura.fuerza);
+  return Number.isFinite(fuerza) && fuerza > CONFIANZA_MINIMA;
 }
 
 async function cargarPanel() {
@@ -205,31 +213,34 @@ async function escanearPares(ahora = Date.now()) {
 
 function construirMensaje(lecturas, meta, P, ahora) {
   const orden = ordenarLecturas(lecturas);
+  const elegibles = orden.filter(esPrediccion);
   const abiertos = new Set((meta && Array.isArray(meta.enCurso)) ? meta.enCurso : []);
-  const claras = orden.filter((l) => (l.accion === 'comprar' || l.accion === 'vender') && !abiertos.has(l.simbolo));
-  const enCurso = orden.filter((l) => abiertos.has(l.simbolo)).length;
+  const claras = elegibles.filter((l) => !abiertos.has(l.simbolo));
+  const enCurso = elegibles.filter((l) => abiertos.has(l.simbolo)).length;
   const lineas = [];
 
-  lineas.push('📈 <b>Señales de los 20 pares · Predictor</b>');
-  lineas.push('Marco 15m · Botsito con 1h y 4h · ordenadas por confianza');
+  lineas.push('📈 <b>Predicciones con confianza mayor a 65/100 · Predictor</b>');
+  lineas.push('Escaneo de los 20 pares en 15m · Botsito con 1h y 4h');
   lineas.push('Actualizado: ' + formatoFechaVenezuela(ahora) + ' (hora de Venezuela)');
   lineas.push('');
 
   if (!orden.length) {
     lineas.push('Sin datos suficientes en esta pasada.');
+  } else if (!elegibles.length) {
+    lineas.push('⚪ <b>No hay predicciones con confianza mayor a 65/100 en esta pasada.</b>');
   } else {
     const textoNuevas = claras.length === 1 ? '1 señal nueva' : claras.length + ' señales nuevas';
     lineas.push(textoNuevas + ' de ' + orden.length + ' pares con datos' +
       (enCurso ? '; ' + enCurso + ' en curso' : '') +
       (meta && meta.totalPares && meta.totalPares !== orden.length ? ' (de ' + meta.totalPares + ' pares)' : '') + '.');
     lineas.push('');
-    lineas.push('Ranking de los ' + ((meta && meta.totalPares) || orden.length) + ' pares:');
-    const anchoPar = Math.max(...orden.map((l) => String(l.simbolo).length));
+    lineas.push('Señales con confianza mayor a 65/100:');
+    const anchoPar = Math.max(...elegibles.map((l) => String(l.simbolo).length));
     const anchoAccion = Math.max(
-      ...orden.map((l) => String(l.etiqueta || l.accion || 'Sin lectura').length),
+      ...elegibles.map((l) => String(l.etiqueta || l.accion || 'Sin lectura').length),
       'En curso'.length
     );
-    const filasRanking = orden.map((l, i) => {
+    const filasRanking = elegibles.map((l, i) => {
       const numero = String(i + 1).padStart(2, ' ');
       const par = String(l.simbolo).padEnd(anchoPar, ' ');
       const enMarcha = abiertos.has(l.simbolo);
@@ -240,7 +251,7 @@ function construirMensaje(lecturas, meta, P, ahora) {
       return numero + '. ' + par + ' — ' + accion + ' · ' + fuerza + '/100' +
         (l.confianza ? ' (' + l.confianza + ')' : '');
     });
-    // El ranking va en <pre>: Telegram no alinea columnas con proporcional.
+    // El listado va en <pre>: Telegram no alinea columnas con proporcional.
     lineas.push('<pre>' + filasRanking.join('\n') + '</pre>');
 
     if (claras.length) {
@@ -263,22 +274,21 @@ function construirMensaje(lecturas, meta, P, ahora) {
       }
     } else {
       lineas.push('');
-      lineas.push(enCurso
-        ? (enCurso === 1
-          ? '⚪ <b>No hay señales nuevas; 1 sigue en curso.</b>'
-          : '⚪ <b>No hay señales nuevas; ' + enCurso + ' siguen en curso.</b>')
-        : '⚪ <b>No hay señales claras en esta lectura.</b>');
-    }
-
-    if (meta && Array.isArray(meta.errores) && meta.errores.length) {
-      lineas.push('');
-      lineas.push('Sin datos: ' + meta.errores.map((e) => escaparHtml(e.simbolo)).join(', '));
+      lineas.push(enCurso === 1
+        ? '⚪ <b>No hay señales nuevas; 1 sigue en curso.</b>'
+        : '⚪ <b>No hay señales nuevas; ' + enCurso + ' siguen en curso.</b>');
     }
   }
 
+  if (meta && Array.isArray(meta.errores) && meta.errores.length) {
+    lineas.push('');
+    lineas.push('Sin datos: ' + meta.errores.map((e) => escaparHtml(e.simbolo)).join(', '));
+  }
+
   lineas.push('');
+  lineas.push('Solo se consideran señales con fuerza mayor a 65/100; las de 65 o menos se descartan.');
   lineas.push('No se envía otra predicción de un par hasta que su anterior toque Stop u Objetivo; mientras tanto figura «En curso».');
-  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos del dashboard usa solo las señales de confianza alta.');
+  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos del dashboard usa solo las señales con confianza mayor a 65/100.');
   lineas.push('Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.');
 
   return lineas.join('\n');
@@ -293,6 +303,7 @@ function reporteInicial(ahora = Date.now()) {
     ok: true,
     version: 1,
     horizonteMin: HORIZONTE_MIN,
+    umbralConfianza: CONFIANZA_MINIMA,
     actualizado: new Date(ahora).toISOString(),
     desde: new Date(ahora).toISOString(),
     totales: contador(),
@@ -323,7 +334,8 @@ function abrirPrediccion(lectura, ahora) {
 }
 
 function normalizarReporte(previo, ahora) {
-  if (!previo || previo.version !== 1 || previo.horizonteMin !== HORIZONTE_MIN) {
+  if (!previo || previo.version !== 1 || previo.horizonteMin !== HORIZONTE_MIN
+    || previo.umbralConfianza !== CONFIANZA_MINIMA) {
     return reporteInicial(ahora);
   }
   const r = previo;
@@ -335,8 +347,8 @@ function normalizarReporte(previo, ahora) {
   r.ultimas = Array.isArray(r.ultimas) ? r.ultimas : [];
   if (!r.abiertas || typeof r.abiertas !== 'object' || Array.isArray(r.abiertas)) {
     r.abiertas = {};
-    // Migración: las señales de confianza alta que ya estaban abiertas antes de
-    // esta regla quedan como predicciones en curso.
+    // Migración: las señales que ya estaban abiertas antes de una regla nueva
+    // quedan como predicciones en curso.
     for (const senal of r.pendientes) {
       if (!senal || !senal.simbolo) continue;
       r.abiertas[senal.simbolo] = Object.assign(abrirPrediccion({
@@ -451,7 +463,7 @@ function evaluarAbiertas(reporte, velasPorPar) {
 
 function registrarAbiertas(reporte, lecturas, enCurso, ahora) {
   for (const lectura of ordenarLecturas(lecturas)) {
-    if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') continue;
+    if (!esPrediccion(lectura)) continue;
     if (enCurso.has(lectura.simbolo)) continue;
     if (!Number.isFinite(lectura.velaHora)) continue;
     if (!Number.isFinite(Number(lectura.stop)) || !Number.isFinite(Number(lectura.objetivo))) continue;
@@ -461,9 +473,8 @@ function registrarAbiertas(reporte, lecturas, enCurso, ahora) {
 
 function agregarSenales(reporte, lecturas, enCurso = new Set()) {
   for (const lectura of ordenarLecturas(lecturas)) {
-    if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') continue;
-    // El reporte mide únicamente las señales de mayor confianza (alta).
-    if (lectura.confianza !== 'alta') continue;
+    // Solo entran al reporte las predicciones con fuerza mayor a 65/100.
+    if (!esPrediccion(lectura)) continue;
     if (enCurso.has(lectura.simbolo)) continue;
     if (!Number.isFinite(lectura.velaHora)) continue;
     if (reporte.pendientes.some((p) => p.simbolo === lectura.simbolo && p.accion === lectura.accion)) continue;
@@ -631,6 +642,13 @@ async function principal() {
   }
   console.log('Reporte de aciertos: ' + JSON.stringify(resumen));
 
+  const hayPredicciones = (scan.lecturas || []).some(esPrediccion);
+  if (!hayPredicciones) {
+    console.log('Sin predicciones con confianza mayor a 65/100; no se envía mensaje de Telegram.');
+    if (DRY) console.log(mensaje);
+    return;
+  }
+
   if (DRY) {
     console.log(mensaje);
     console.log('\n[DRY_RUN] mensaje no enviado (' + mensaje.length + ' caracteres)');
@@ -657,6 +675,7 @@ if (esPrincipal) {
 }
 
 export {
+  CONFIANZA_MINIMA,
   HORIZONTE_MIN,
   PARAMETROS,
   MARCO,

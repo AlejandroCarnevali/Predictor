@@ -311,13 +311,13 @@ corre en GitHub Actions (cada 15 minutos y también a mano) sin depender de que 
 navegador o el PC estén encendidos. El script
 [`automatizacion/telegram_radar.mjs`](automatizacion/telegram_radar.mjs) escanea
 los **20 pares activos** de `Panel.PARES` en 15m con la lectura multi-marco de
-Botsito (15m, 1h y 4h) y los ordena por fuerza/confianza. El mensaje contiene el
-ranking completo de los 20 pares en un bloque monoespaciado con columnas
-alineadas (Comprar/Vender/Esperar, fuerza y confianza) y el detalle de entrada,
-stop y objetivo de las cinco señales de mayor confianza, con cada nivel en su
-línea.
+Botsito (15m, 1h y 4h) y los ordena por fuerza. **Solo se envían las señales
+claras (Comprar/Vender) con fuerza mayor a 65/100**; las de 65 o menos se
+descartan del mensaje y del reporte. El mensaje lista esas señales en un bloque
+monoespaciado y detalla la entrada, el Stop y el Objetivo de las cinco nuevas de
+mayor confianza.
 Ya no consulta el motor `Predictor-Automatico` ni envía bloques exclusivos de
-BTC/USDT o LTC/USDT; ambos entran en la lista como un par más.
+BTC/USDT o LTC/USDT; ambos se escanean como un par más.
 
 **MATIC/USDT fue sustituido por POL/USDT** porque Binance deslistó MATIC y
 devolvía velas de 2024. Además, el radar descarga cada par con su última vela y
@@ -326,12 +326,11 @@ atrasadas.
 
 **Una predicción abierta bloquea su par.** El radar guarda en `aciertos.json` un
 registro `abiertas` por par con la entrada, el Stop y el Objetivo. Mientras esté
-abierta, el par aparece como «En curso» en el ranking y no se reenvía como señal
+abierta, el par aparece como «En curso» en el listado y no se reenvía como señal
 nueva; se libera cuando una vela cerrada posterior a la emisión toca su Stop o su
 Objetivo (si una misma vela toca ambos, se toma el Stop). No hay cierre por
 tiempo: si no toca ninguno, el par sigue abierto. Las señales nuevas de otros
-pares continúan saliendo. El reporte de aciertos de confianza alta conserva su
-medición a una hora.
+pares continúan saliendo. El reporte de aciertos conserva su medición a una hora.
 
 Envía el resumen al chat privado de Telegram configurado. Los secretos viven en
 GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
@@ -412,10 +411,10 @@ responde en `/api/*` con la misma forma que el servidor local.
 
 La sección **Reporte de aciertos** del panel principal (`#panel-aciertos`) lee
 `/api/aciertos`, que sirve el estado de la rama `telegram-estado`. El radar
-registra únicamente las señales claras (Comprar/Vender) de **confianza alta** de
-los 20 pares; las medias y bajas se excluyen. No se duplica una señal mientras
-siga pendiente la misma combinación de par y dirección. Cada una se evalúa
-**una hora después** de emitida:
+registra únicamente las señales claras (Comprar/Vender) con **fuerza mayor a
+65/100** de los 20 pares; las de 65 o menos se descartan. No se duplica una señal
+mientras siga pendiente la misma combinación de par y dirección. Cada una se
+evalúa **una hora después** de emitida:
 
 - **acierto** si el precio cierra en la dirección indicada;
 - **fallo** si cierra en contra;
@@ -427,6 +426,6 @@ El reporte muestra aciertos, fallos, tasa, pendientes, desglose por confianza
 corridas reales del radar; no se rellenan cifras a mano. El panel refresca la
 consulta cada 5 minutos y ofrece «Actualizar reporte». La rama de estado se
 reemplaza con un único commit por ejecución, igual que `automatico-nube`. Al
-cambiar el criterio a solo confianza alta se reinició el reporte para no mezclar
-las señales medias que se habían contabilizado antes.
+cambiar el criterio a **confianza mayor a 65/100** se reinició el reporte para
+descartar las señales de 65 o menos que se habían contabilizado antes.
 
