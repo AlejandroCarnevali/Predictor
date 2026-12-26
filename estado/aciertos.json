@@ -1,0 +1,428 @@
+{
+  "ok": true,
+  "version": 1,
+  "horizonteMin": 60,
+  "umbralConfianza": 65,
+  "actualizado": "2026-12-26T14:47:32.927Z",
+  "desde": "2026-12-25T16:22:53.462Z",
+  "totales": {
+    "senales": 11,
+    "aciertos": 3,
+    "fallos": 7,
+    "empates": 1,
+    "sinDatos": 0
+  },
+  "porPar": {
+    "BNB/USDT": {
+      "senales": 1,
+      "aciertos": 1,
+      "fallos": 0,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 100
+    },
+    "ETH/USDT": {
+      "senales": 1,
+      "aciertos": 0,
+      "fallos": 1,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 0
+    },
+    "TRX/USDT": {
+      "senales": 1,
+      "aciertos": 0,
+      "fallos": 0,
+      "empates": 1,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 0
+    },
+    "BCH/USDT": {
+      "senales": 1,
+      "aciertos": 1,
+      "fallos": 0,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 100
+    },
+    "XLM/USDT": {
+      "senales": 1,
+      "aciertos": 0,
+      "fallos": 1,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 0
+    },
+    "XRP/USDT": {
+      "senales": 1,
+      "aciertos": 0,
+      "fallos": 1,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 0
+    },
+    "BTC/USDT": {
+      "senales": 2,
+      "aciertos": 0,
+      "fallos": 2,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 2,
+      "tasa": 0
+    },
+    "SOL/USDT": {
+      "senales": 1,
+      "aciertos": 0,
+      "fallos": 1,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 0
+    },
+    "AVAX/USDT": {
+      "senales": 1,
+      "aciertos": 0,
+      "fallos": 1,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 0
+    },
+    "DOT/USDT": {
+      "senales": 1,
+      "aciertos": 1,
+      "fallos": 0,
+      "empates": 0,
+      "sinDatos": 0,
+      "cerradas": 1,
+      "tasa": 100
+    }
+  },
+  "porConfianza": {
+    "alta": {
+      "senales": 11,
+      "aciertos": 3,
+      "fallos": 7,
+      "empates": 1,
+      "sinDatos": 0,
+      "cerradas": 11,
+      "tasa": 27.3
+    }
+  },
+  "pendientes": [],
+  "abiertas": {
+    "TRX/USDT": {
+      "simbolo": "TRX/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "confianza": "alta",
+      "fuerza": 71,
+      "precio": 0.2861,
+      "entrada": [
+        0.2860321428571429,
+        0.28611357142857147
+      ],
+      "stop": 0.283239,
+      "objetivo": 0.291822,
+      "velaHora": 1798214400000,
+      "abiertaEn": "2026-12-25T16:23:41.423Z"
+    },
+    "BTC/USDT": {
+      "simbolo": "BTC/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "confianza": "alta",
+      "fuerza": 72,
+      "precio": 48967.67,
+      "entrada": [
+        48905.756785714286,
+        48980.05264285714
+      ],
+      "stop": 48477.9933,
+      "objetivo": 49947.0234,
+      "velaHora": 1798261200000,
+      "abiertaEn": "2026-12-26T05:22:02.441Z"
+    },
+    "DOT/USDT": {
+      "simbolo": "DOT/USDT",
+      "accion": "vender",
+      "etiqueta": "Vender",
+      "confianza": "alta",
+      "fuerza": 74,
+      "precio": 0.541,
+      "entrada": [
+        0.5408821428571429,
+        0.5415892857142858
+      ],
+      "stop": 0.5464100000000001,
+      "objetivo": 0.53018,
+      "velaHora": 1798272900000,
+      "abiertaEn": "2026-12-26T08:31:35.150Z"
+    }
+  },
+  "enCurso": [
+    "BTC/USDT",
+    "DOT/USDT",
+    "TRX/USDT"
+  ],
+  "ultimas": [
+    {
+      "id": "BNB/USDT|comprar|1798214400000",
+      "simbolo": "BNB/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 72,
+      "fuerza": 72,
+      "confianza": "alta",
+      "precioEntrada": 465.2,
+      "entrada": [
+        464.6821428571428,
+        465.30357142857144
+      ],
+      "stop": 460.548,
+      "objetivo": 474.50399999999996,
+      "velaHora": 1798214400000,
+      "vence": 1798218900000,
+      "estado": "cerrada",
+      "resultado": "acierto",
+      "precioCierre": 466.3,
+      "evaluadoEn": "2026-12-25T17:44:05.299Z"
+    },
+    {
+      "id": "ETH/USDT|comprar|1798214400000",
+      "simbolo": "ETH/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 71,
+      "fuerza": 71,
+      "confianza": "alta",
+      "precioEntrada": 1573.92,
+      "entrada": [
+        1571.6405357142858,
+        1574.3758928571428
+      ],
+      "stop": 1558.1808,
+      "objetivo": 1605.3984,
+      "velaHora": 1798214400000,
+      "vence": 1798218900000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 1571.75,
+      "evaluadoEn": "2026-12-25T17:44:05.299Z"
+    },
+    {
+      "id": "TRX/USDT|comprar|1798214400000",
+      "simbolo": "TRX/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 71,
+      "fuerza": 71,
+      "confianza": "alta",
+      "precioEntrada": 0.2861,
+      "entrada": [
+        0.2860321428571429,
+        0.28611357142857147
+      ],
+      "stop": 0.283239,
+      "objetivo": 0.291822,
+      "velaHora": 1798214400000,
+      "vence": 1798218900000,
+      "estado": "cerrada",
+      "resultado": "empate",
+      "precioCierre": 0.2861,
+      "evaluadoEn": "2026-12-25T17:44:05.299Z"
+    },
+    {
+      "id": "BCH/USDT|comprar|1798214400000",
+      "simbolo": "BCH/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 66,
+      "fuerza": 66,
+      "confianza": "alta",
+      "precioEntrada": 185.7,
+      "entrada": [
+        185.4410714285714,
+        185.75178571428572
+      ],
+      "stop": 183.843,
+      "objetivo": 189.414,
+      "velaHora": 1798214400000,
+      "vence": 1798218900000,
+      "estado": "cerrada",
+      "resultado": "acierto",
+      "precioCierre": 185.9,
+      "evaluadoEn": "2026-12-25T17:44:05.299Z"
+    },
+    {
+      "id": "XLM/USDT|comprar|1798217100000",
+      "simbolo": "XLM/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 77,
+      "fuerza": 77,
+      "confianza": "alta",
+      "precioEntrada": 0.1184,
+      "entrada": [
+        0.11828928571428572,
+        0.11842214285714286
+      ],
+      "stop": 0.117216,
+      "objetivo": 0.120768,
+      "velaHora": 1798217100000,
+      "vence": 1798221600000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 0.1177,
+      "evaluadoEn": "2026-12-25T18:19:37.038Z"
+    },
+    {
+      "id": "XRP/USDT|comprar|1798217100000",
+      "simbolo": "XRP/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 73,
+      "fuerza": 73,
+      "confianza": "alta",
+      "precioEntrada": 0.8135,
+      "entrada": [
+        0.8124607142857143,
+        0.8137078571428571
+      ],
+      "stop": 0.805365,
+      "objetivo": 0.82977,
+      "velaHora": 1798217100000,
+      "vence": 1798221600000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 0.81,
+      "evaluadoEn": "2026-12-25T18:19:37.038Z"
+    },
+    {
+      "id": "BTC/USDT|comprar|1798217100000",
+      "simbolo": "BTC/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 67,
+      "fuerza": 67,
+      "confianza": "alta",
+      "precioEntrada": 49538.29,
+      "entrada": [
+        49480.90964285714,
+        49549.766071428574
+      ],
+      "stop": 49042.907100000004,
+      "objetivo": 50529.0558,
+      "velaHora": 1798217100000,
+      "vence": 1798221600000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 49400,
+      "evaluadoEn": "2026-12-25T18:19:37.038Z"
+    },
+    {
+      "id": "SOL/USDT|comprar|1798221600000",
+      "simbolo": "SOL/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 70,
+      "fuerza": 70,
+      "confianza": "alta",
+      "precioEntrada": 60.96,
+      "entrada": [
+        60.901785714285715,
+        60.97164285714286
+      ],
+      "stop": 60.3504,
+      "objetivo": 62.1792,
+      "velaHora": 1798221600000,
+      "vence": 1798226100000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 60.93,
+      "evaluadoEn": "2026-12-25T19:51:02.853Z"
+    },
+    {
+      "id": "AVAX/USDT|comprar|1798221600000",
+      "simbolo": "AVAX/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 67,
+      "fuerza": 67,
+      "confianza": "alta",
+      "precioEntrada": 5.903,
+      "entrada": [
+        5.898124999999999,
+        5.903975
+      ],
+      "stop": 5.84397,
+      "objetivo": 6.021059999999999,
+      "velaHora": 1798221600000,
+      "vence": 1798226100000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 5.899,
+      "evaluadoEn": "2026-12-25T19:51:02.853Z"
+    },
+    {
+      "id": "BTC/USDT|comprar|1798261200000",
+      "simbolo": "BTC/USDT",
+      "accion": "comprar",
+      "etiqueta": "Comprar",
+      "puntuacion": 72,
+      "fuerza": 72,
+      "confianza": "alta",
+      "precioEntrada": 48967.67,
+      "entrada": [
+        48905.756785714286,
+        48980.05264285714
+      ],
+      "stop": 48477.9933,
+      "objetivo": 49947.0234,
+      "velaHora": 1798261200000,
+      "vence": 1798265700000,
+      "estado": "cerrada",
+      "resultado": "fallo",
+      "precioCierre": 48933.79,
+      "evaluadoEn": "2026-12-26T07:00:06.461Z"
+    },
+    {
+      "id": "DOT/USDT|vender|1798272900000",
+      "simbolo": "DOT/USDT",
+      "accion": "vender",
+      "etiqueta": "Vender",
+      "puntuacion": -74,
+      "fuerza": 74,
+      "confianza": "alta",
+      "precioEntrada": 0.541,
+      "entrada": [
+        0.5408821428571429,
+        0.5415892857142858
+      ],
+      "stop": 0.5464100000000001,
+      "objetivo": 0.53018,
+      "velaHora": 1798272900000,
+      "vence": 1798277400000,
+      "estado": "cerrada",
+      "resultado": "acierto",
+      "precioCierre": 0.538,
+      "evaluadoEn": "2026-12-26T09:59:51.996Z"
+    }
+  ],
+  "resumen": {
+    "senales": 11,
+    "aciertos": 3,
+    "fallos": 7,
+    "empates": 1,
+    "sinDatos": 0,
+    "cerradas": 11,
+    "pendientes": 0,
+    "tasa": 27.3
+  }
+}
