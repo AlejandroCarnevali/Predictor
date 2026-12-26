@@ -433,6 +433,11 @@ descartó: el reporte se reinició al cambiar el criterio, pero las predicciones
 `abiertas` de Telegram se conservaron para no reenviar un par que ya tiene una
 señal en curso.
 
+**Muestra histórica inicial.** Las 15 señales del reporte anterior (medición a
+una hora) se recalcularon con velas públicas de 15m y el mismo criterio TP/stop,
+y se incluyen en el nuevo reporte con el aviso «Muestra histórica». No son
+señales nuevas de Telegram; las que sigan abiertas continúan en `pendientes`.
+
 Además:
 
 - **Línea base «Siempre compra»:** misma señal y mismas distancias de stop y

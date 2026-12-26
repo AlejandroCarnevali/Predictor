@@ -2371,6 +2371,7 @@ await prueba('el reporte de aciertos por TP/stop pinta muestra, intervalo, líne
       criterio: 'tp-sl',
       topeHoras: 48,
       muestraMinimaTramo: 10,
+      backfill: { senales: 15, origen: 'telegram-estado@79e8cf5', criterio: 'tp-sl' },
       actualizado: '2026-12-26T15:00:00.000Z',
       desde: '2026-12-26T10:00:00.000Z',
       resumen: {
@@ -2413,6 +2414,7 @@ await prueba('el reporte de aciertos por TP/stop pinta muestra, intervalo, líne
   };
   const v = I.Vistas.aciertos(e);
   afirmar(v.includes('Reporte de aciertos'), 'título');
+  afirmar(v.includes('Muestra histórica') && v.includes('15 señales'), 'aviso de la muestra histórica');
   afirmar(v.includes('66,7 %') && v.includes('n=3'), 'tasa con tamaño de muestra');
   afirmar(v.includes('Aciertos') && v.includes('Fallos') && v.includes('Muestra') && v.includes('En curso'), 'KPIs');
   afirmar(v.includes('IC 95 % (Wilson)') && v.includes('20,8 %–93,9 %'), 'intervalo global');

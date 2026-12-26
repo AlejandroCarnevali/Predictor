@@ -964,6 +964,11 @@ const Vistas = {
 
     const r = d.resumen || {};
     const muestra = Number(r.muestra) || 0;
+    const avisoBackfill = d.backfill && Number(d.backfill.senales) > 0
+      ? '<p class="nota"><b>Muestra histórica:</b> incluye ' + mostrarNumero(d.backfill.senales) +
+        ' señales del reporte anterior (medición a 1 h) reevaluadas con velas de 15m y el mismo criterio TP/stop; ' +
+        'no son señales nuevas de Telegram.</p>'
+      : '';
     const chip = r.tasa !== null && r.tasa !== undefined
       ? '<span class="chip ' + (muestra < 30 ? '' : r.tasa >= 55 ? 'alza' : r.tasa >= 45 ? 'oro' : 'baja') +
         '" title="' + (muestra < 30 ? 'Muestra preliminar: menos de 30 cierres' : 'Tasa de acierto por TP/stop') +
@@ -1082,7 +1087,7 @@ const Vistas = {
       (d.desde ? ' · desde ' + fecha(d.desde) : '') +
       ' · tope ' + mostrarNumero(d.topeHoras || 48) + ' h</span></div>';
 
-    return '<div class="tarjeta">' + titulo(chip) + notaGeneral + cuerpo + pie + '</div>';
+    return '<div class="tarjeta">' + titulo(chip) + notaGeneral + avisoBackfill + cuerpo + pie + '</div>';
   },
 
   backtest(e) {
