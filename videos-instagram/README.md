@@ -132,5 +132,5 @@ vuelve a ejecutar `generar-audios.py` antes de grabar.
 - `python verificar-carruseles.py`: **OK** · 21 slides 1080×1350, 3 hojas de
   contacto, 3 portadas 1080×1920, 3 reels.
 - La landing y el panel del producto no se tocaron. Sus auditorías se ejecutaron
-  de nuevo y siguen en verde: panel 190/190, páginas 21/21, bot automático
-  40/40, backend 17/17 + 361 pruebas.
+  de nuevo y siguen en verde: panel 196/196, páginas 22/22, bot automático
+  40/40, radar 11/11, backend 17/17 + 361 pruebas.

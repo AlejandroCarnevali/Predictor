@@ -196,9 +196,10 @@ predictor/
 │   ├── automatico.css       ← estilos propios del panel automático
 │   └── acceso.js            ← lógica de las tres pestañas
 ├── auditoria/
-│   ├── auditar-predictor.mjs← 195 pruebas del panel
+│   ├── auditar-predictor.mjs← 196 pruebas del panel
 │   ├── auditar-paginas.mjs  ← 22 pruebas de landing, acceso, manual y panel
 │   ├── auditar-automatico.mjs ← 40 pruebas del panel automático (DOM simulado)
+│   ├── auditar-radar.mjs    ← 11 pruebas del reporte TP/stop
 │   ├── humo-navegador.mjs   ← 28 comprobaciones en Chrome real
 │   ├── humo-grafico.mjs     ← 19 comprobaciones del gráfico en Chrome real
 │   └── humo-educacion.mjs   ← 19 comprobaciones de Educación en Chrome real
@@ -215,9 +216,10 @@ node build.mjs
 
 ```powershell
 node build.mjs
-node auditoria/auditar-predictor.mjs   # 195/195
+node auditoria/auditar-predictor.mjs   # 196/196
 node auditoria/auditar-paginas.mjs     # 22/22
 node auditoria/auditar-automatico.mjs  # 40/40 (sin navegador)
+node auditoria/auditar-radar.mjs       # 11/11 (reporte por TP/stop)
 node auditoria/humo-navegador.mjs      # 28/28 en Chrome real
 node auditoria/humo-grafico.mjs        # 19/19 en Chrome real (sin red)
 node auditoria/humo-educacion.mjs      # 19/19 en Chrome real
@@ -330,7 +332,8 @@ abierta, el par aparece como «En curso» en el listado y no se reenvía como se
 nueva; se libera cuando una vela cerrada posterior a la emisión toca su Stop o su
 Objetivo (si una misma vela toca ambos, se toma el Stop). No hay cierre por
 tiempo: si no toca ninguno, el par sigue abierto. Las señales nuevas de otros
-pares continúan saliendo. El reporte de aciertos conserva su medición a una hora.
+pares continúan saliendo. El reporte de aciertos mide el primer toque de Stop u
+Objetivo con un tope de 48 h; el control de reenvío de Telegram no cambia.
 
 Envía el resumen al chat privado de Telegram configurado. Los secretos viven en
 GitHub Actions como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`; nunca se escriben
@@ -413,21 +416,44 @@ La sección **Reporte de aciertos** del panel principal (`#panel-aciertos`) lee
 `/api/aciertos`, que sirve el estado de la rama `telegram-estado`. El radar
 registra únicamente las señales claras (Comprar/Vender) con **fuerza mayor a
 65/100** de los 20 pares; las de 65 o menos se descartan. No se duplica una señal
-mientras siga pendiente la misma combinación de par y dirección. Cada una se
-evalúa **una hora después** de emitida:
+mientras siga pendiente la misma combinación de par y dirección. El resultado es
+el **primer toque de objetivo o stop** de una vela cerrada posterior a la
+emisión:
 
-- **acierto** si el precio cierra en la dirección indicada;
-- **fallo** si cierra en contra;
-- **empate** si el cierre es igual al de entrada;
-- **sin datos** si la vela objetivo no está disponible.
+- **acierto** si primero toca el objetivo;
+- **fallo** si primero toca el stop;
+- si una misma vela toca ambos, se cuenta **stop** (criterio conservador);
+- si no toca ninguno en **48 h**, queda **sin cierre** y no entra en la tasa.
 
-El reporte muestra aciertos, fallos, tasa, pendientes, desglose por confianza
-(solo alta), tabla por par y últimas señales. Cada última señal muestra ahora su
-**nivel numérico de confianza** (`fuerza/100`, por ejemplo `72/100`) y su
-categoría Alta/Media/Baja. Empieza vacío y se llena con las corridas reales del
-radar; no se rellenan cifras a mano. El panel refresca la consulta cada 5 minutos
-y ofrece «Actualizar reporte». La rama de estado se reemplaza con un único commit
-por ejecución, igual que `automatico-nube`. Al cambiar el criterio a
-**confianza mayor a 65/100** se reinició el reporte para descartar las señales de
-65 o menos que se habían contabilizado antes.
+Muestra = aciertos + fallos. La tasa es aciertos / muestra, con un intervalo de
+confianza de Wilson al 95 %. El panel muestra **Aciertos, Fallos, Tasa, Muestra,
+En curso y Sin cierre**; la tasa global lleva `n` y, con menos de 30 cierres, se
+marca como preliminar. La tarjeta de última hora anterior (cierre a una hora) se
+descartó: el reporte se reinició al cambiar el criterio, pero las predicciones
+`abiertas` de Telegram se conservaron para no reenviar un par que ya tiene una
+señal en curso.
+
+Además:
+
+- **Línea base «Siempre compra»:** misma señal y mismas distancias de stop y
+  objetivo, operando siempre al alza (para las ventas se espejan las distancias),
+  con el mismo tope de 48 h. Se muestran su muestra, tasa e intervalo; su muestra
+  puede no coincidir con la del sistema porque cada regla resuelve cuando toca
+  sus propios niveles.
+- **Calibración por tramos de fuerza:** `66–70`, `71–80` y `81–100`. Cada tramo
+  muestra muestra, aciertos, fallos, tasa e intervalo solo cuando acumula al
+  menos **10 cierres**; con menos se ve «—» para no sacar conclusiones de
+  muestras mínimas.
+- **Últimas señales:** conserva las columnas Emitida, Par, Señal, Nivel
+  (`fuerza/100`) y Confianza, y el resultado indica `Acertó · objetivo`,
+  `Falló · stop`, `Sin cierre` o `En curso`.
+- **Por par:** señales, muestra, aciertos, fallos y tasa. Un empate ya no existe:
+  las reglas nuevas solo comparan niveles.
+
+El toque de niveles no descuenta comisiones ni deslizamiento. El control de
+reenvío de Telegram sigue **sin tope de tiempo**: una operación puede quedar
+«En curso» más de 48 h mientras el reporte de aciertos ya la cerró como «sin
+cierre». El reporte no se edita a mano; se llena con las corridas reales, se
+refresca cada 5 minutos y ofrece «Actualizar reporte». La rama de estado se
+reemplaza con un único commit por ejecución, igual que `automatico-nube`.
 

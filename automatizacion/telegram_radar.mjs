@@ -30,13 +30,20 @@ const ESTADO_DIR = process.env.RADAR_ESTADO_DIR ? path.resolve(process.env.RADAR
 const ARCHIVO_REPORTE = ESTADO_DIR ? path.join(ESTADO_DIR, 'aciertos.json') : null;
 
 const MARCO = '15m';
-const HORIZONTE_MIN = 60;
-const HORIZONTE_MS = HORIZONTE_MIN * 60 * 1000;
+const CRITERIO = 'tp-sl';
+const VERSION_REPORTE = 2;
+const TOPE_HORAS = 48;
+const TOPE_MS = TOPE_HORAS * 60 * 60 * 1000;
 const VELA_MS = 15 * 60 * 1000;
 const MAX_ULTIMAS = 60;
 const MAX_PENDIENTES = 200;
-const HORAS_ESPERA_SIN_DATOS = 6;
 const CONFIANZA_MINIMA = 65;
+const MIN_MUESTRA_TRAMO = 10;
+const TRAMOS_FUERZA = Object.freeze([
+  { id: '66-70', etiqueta: '66–70', desde: 66, hasta: 70 },
+  { id: '71-80', etiqueta: '71–80', desde: 71, hasta: 80 },
+  { id: '81-100', etiqueta: '81–100', desde: 81, hasta: 100 }
+]);
 
 // Valores por defecto que usa el panel de Predictor Cripto.
 const PARAMETROS = {
@@ -94,6 +101,73 @@ function esPrediccion(lectura) {
   if (lectura.accion !== 'comprar' && lectura.accion !== 'vender') return false;
   const fuerza = Number(lectura.fuerza);
   return Number.isFinite(fuerza) && fuerza > CONFIANZA_MINIMA;
+}
+
+// Intervalo de confianza de Wilson (95 %) para una proporción. Se guarda en
+// porcentaje y sirve para que el reporte muestre el margen de la muestra.
+function intervaloWilson(aciertos, muestra) {
+  const n = Number(muestra);
+  const k = Number(aciertos);
+  if (!Number.isFinite(n) || n <= 0 || !Number.isFinite(k)) return null;
+  const z = 1.959964;
+  const p = Math.min(1, Math.max(0, k / n));
+  const den = 1 + (z * z) / n;
+  const centro = (p + (z * z) / (2 * n)) / den;
+  const mitad = (z / den) * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  const pct = (x) => Number((Math.min(1, Math.max(0, x)) * 100).toFixed(1));
+  return { confianza: 95, minimo: pct(centro - mitad), maximo: pct(centro + mitad) };
+}
+
+function tramoDeFuerza(fuerza) {
+  const f = Number(fuerza);
+  if (!Number.isFinite(f)) return null;
+  return TRAMOS_FUERZA.find((t) => f >= t.desde && f <= t.hasta) || null;
+}
+
+// Primer toque de stop u objetivo en velas cerradas posteriores a la vela de
+// la señal. Si una misma vela toca ambos niveles se cuenta el stop (criterio
+// conservador), porque con alto/bajo no se puede saber cuál ocurrió primero.
+function primerToque(velas, velaHora, accion, stop, objetivo, hastaOpen = Infinity) {
+  if (!Array.isArray(velas)) return null;
+  if (accion !== 'comprar' && accion !== 'vender') return null;
+  const s = Number(stop);
+  const o = Number(objetivo);
+  if (!Number.isFinite(s) || !Number.isFinite(o)) return null;
+  const limite = Number.isFinite(hastaOpen) ? hastaOpen : Infinity;
+  for (const vela of velas) {
+    if (!vela) continue;
+    const hora = Number(vela.hora);
+    if (!Number.isFinite(hora) || hora <= velaHora || hora > limite) continue;
+    const alto = Number(vela.alto);
+    const bajo = Number(vela.bajo);
+    if (!Number.isFinite(alto) || !Number.isFinite(bajo)) continue;
+    if (accion === 'comprar') {
+      if (bajo <= s) return { nivel: 'stop', vela };
+      if (alto >= o) return { nivel: 'objetivo', vela };
+    } else {
+      if (alto >= s) return { nivel: 'stop', vela };
+      if (bajo <= o) return { nivel: 'objetivo', vela };
+    }
+  }
+  return null;
+}
+
+// Niveles de la línea base «siempre compra»: misma distancia de stop y de
+// objetivo que la señal, pero operando al alza. Para las señales de venta se
+// espejan las distancias.
+function nivelesBase(senal) {
+  const entrada = Number(senal && senal.precioEntrada);
+  const stop = Number(senal && senal.stop);
+  const objetivo = Number(senal && senal.objetivo);
+  if (![entrada, stop, objetivo].every(Number.isFinite)) return null;
+  const distStop = Math.abs(entrada - stop);
+  const distObjetivo = Math.abs(objetivo - entrada);
+  if (!(distStop > 0) || !(distObjetivo > 0)) return null;
+  return {
+    accion: 'comprar',
+    stop: entrada - distStop,
+    objetivo: entrada + distObjetivo
+  };
 }
 
 async function cargarPanel() {
@@ -288,31 +362,42 @@ function construirMensaje(lecturas, meta, P, ahora) {
   lineas.push('');
   lineas.push('Solo se consideran señales con fuerza mayor a 65/100; las de 65 o menos se descartan.');
   lineas.push('No se envía otra predicción de un par hasta que su anterior toque Stop u Objetivo; mientras tanto figura «En curso».');
-  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos del dashboard usa solo las señales con confianza mayor a 65/100.');
+  lineas.push('Comprar/Vender son lecturas técnicas, no órdenes. El reporte de aciertos del dashboard mide qué ocurre primero: toca Objetivo (acierto) o Stop (fallo), con tope de 48 h, y usa solo las señales con confianza mayor a 65/100.');
   lineas.push('Radar automático de Predictor · revisión cada 15 minutos · no es asesoría financiera ni promesa de rendimiento.');
 
   return lineas.join('\n');
 }
 
 function contador() {
-  return { senales: 0, aciertos: 0, fallos: 0, empates: 0, sinDatos: 0 };
+  return { senales: 0, aciertos: 0, fallos: 0, empates: 0, sinDatos: 0, sinCierre: 0 };
+}
+
+function contadorBase() {
+  return { aciertos: 0, fallos: 0, sinCierre: 0 };
 }
 
 function reporteInicial(ahora = Date.now()) {
+  const porTramo = {};
+  for (const tramo of TRAMOS_FUERZA) porTramo[tramo.id] = contador();
   return {
     ok: true,
-    version: 1,
-    horizonteMin: HORIZONTE_MIN,
+    version: VERSION_REPORTE,
+    criterio: CRITERIO,
+    topeHoras: TOPE_HORAS,
     umbralConfianza: CONFIANZA_MINIMA,
+    muestraMinimaTramo: MIN_MUESTRA_TRAMO,
     actualizado: new Date(ahora).toISOString(),
     desde: new Date(ahora).toISOString(),
     totales: contador(),
     porPar: {},
     porConfianza: {},
+    porTramo,
+    lineaBase: Object.assign({ nombre: 'Siempre compra' }, contadorBase()),
     pendientes: [],
     abiertas: {},
     enCurso: [],
     ultimas: [],
+    tramos: [],
     resumen: {}
   };
 }
@@ -334,15 +419,32 @@ function abrirPrediccion(lectura, ahora) {
 }
 
 function normalizarReporte(previo, ahora) {
-  if (!previo || previo.version !== 1 || previo.horizonteMin !== HORIZONTE_MIN
-    || previo.umbralConfianza !== CONFIANZA_MINIMA) {
-    return reporteInicial(ahora);
+  const abiertasPrevias = previo && previo.abiertas
+    && typeof previo.abiertas === 'object' && !Array.isArray(previo.abiertas)
+    ? previo.abiertas
+    : null;
+  if (!previo || previo.version !== VERSION_REPORTE || previo.criterio !== CRITERIO
+    || previo.topeHoras !== TOPE_HORAS || previo.umbralConfianza !== CONFIANZA_MINIMA) {
+    const r = reporteInicial(ahora);
+    // El cambio de criterio reinicia las cifras, pero las predicciones abiertas
+    // que controla el radar se conservan para no reenviar un par abierto.
+    if (abiertasPrevias && Object.keys(abiertasPrevias).length) {
+      r.abiertas = abiertasPrevias;
+      r.enCurso = Object.keys(abiertasPrevias).sort();
+    }
+    return r;
   }
   const r = previo;
   r.ok = true;
+  r.muestraMinimaTramo = MIN_MUESTRA_TRAMO;
   r.totales = Object.assign(contador(), r.totales || {});
   r.porPar = r.porPar && typeof r.porPar === 'object' ? r.porPar : {};
   r.porConfianza = r.porConfianza && typeof r.porConfianza === 'object' ? r.porConfianza : {};
+  r.porTramo = r.porTramo && typeof r.porTramo === 'object' ? r.porTramo : {};
+  for (const tramo of TRAMOS_FUERZA) {
+    r.porTramo[tramo.id] = Object.assign(contador(), r.porTramo[tramo.id] || {});
+  }
+  r.lineaBase = Object.assign({ nombre: 'Siempre compra' }, contadorBase(), r.lineaBase || {});
   r.pendientes = Array.isArray(r.pendientes) ? r.pendientes : [];
   r.ultimas = Array.isArray(r.ultimas) ? r.ultimas : [];
   if (!r.abiertas || typeof r.abiertas !== 'object' || Array.isArray(r.abiertas)) {
@@ -377,56 +479,147 @@ function asegurarContador(mapa, clave) {
 }
 
 function sumar(reporte, senal, campo) {
-  const clave = { acierto: 'aciertos', fallo: 'fallos', empate: 'empates' }[campo] || campo;
+  const clave = {
+    acierto: 'aciertos',
+    fallo: 'fallos',
+    empate: 'empates',
+    sinCierre: 'sinCierre'
+  }[campo] || campo;
   reporte.totales[clave] += 1;
   asegurarContador(reporte.porPar, senal.simbolo)[clave] += 1;
   asegurarContador(reporte.porConfianza, senal.confianza || 'media')[clave] += 1;
+  if (senal.tramo) asegurarContador(reporte.porTramo, senal.tramo)[clave] += 1;
+}
+
+function sumarBase(reporte, resultado) {
+  const clave = { acierto: 'aciertos', fallo: 'fallos', sinCierre: 'sinCierre' }[resultado];
+  if (!clave) return;
+  if (!reporte.lineaBase) {
+    reporte.lineaBase = Object.assign({ nombre: 'Siempre compra' }, contadorBase());
+  }
+  reporte.lineaBase[clave] = (Number(reporte.lineaBase[clave]) || 0) + 1;
 }
 
 function actualizarUltima(reporte, senal) {
   const igual = reporte.ultimas.find((u) => u.id === senal.id);
-  if (igual) Object.assign(igual, senal);
+  if (!igual) return;
+  const base = [igual.base, senal.base].find((b) => b && b.estado !== 'pendiente')
+    || senal.base || igual.base;
+  Object.assign(igual, senal);
+  if (base) igual.base = base;
 }
 
 function evaluarPendientes(reporte, velasPorPar, ahora) {
   const restantes = [];
   for (const senal of reporte.pendientes) {
-    if (ahora < senal.vence) {
-      restantes.push(senal);
+    const velaHora = Number(senal.velaHora);
+    const stop = Number(senal.stop);
+    const objetivo = Number(senal.objetivo);
+    const tope = Number(senal.tope) || (velaHora + VELA_MS + TOPE_MS);
+    const nivelesValidos = Number.isFinite(velaHora)
+      && Number.isFinite(stop) && Number.isFinite(objetivo);
+
+    if (nivelesValidos) {
+      const toque = primerToque(
+        velasPorPar.get(senal.simbolo) || [],
+        velaHora,
+        senal.accion,
+        stop,
+        objetivo,
+        velaHora + TOPE_MS
+      );
+      if (toque) {
+        const resultado = toque.nivel === 'objetivo' ? 'acierto' : 'fallo';
+        senal.estado = 'cerrada';
+        senal.resultado = resultado;
+        senal.nivelSalida = toque.nivel;
+        senal.precioSalida = toque.nivel === 'objetivo' ? objetivo : stop;
+        senal.velaSalida = toque.vela.hora;
+        senal.evaluadoEn = new Date(ahora).toISOString();
+        sumar(reporte, senal, resultado);
+        actualizarUltima(reporte, senal);
+        continue;
+      }
+    }
+
+    if (ahora >= tope) {
+      senal.estado = 'cerrada';
+      senal.resultado = 'sinCierre';
+      senal.nivelSalida = 'sinCierre';
+      senal.precioSalida = null;
+      senal.velaSalida = null;
+      senal.evaluadoEn = new Date(ahora).toISOString();
+      sumar(reporte, senal, 'sinCierre');
+      actualizarUltima(reporte, senal);
       continue;
     }
-    const velas = velasPorPar.get(senal.simbolo) || [];
-    const horaObjetivo = senal.velaHora + HORIZONTE_MIN * 60 * 1000;
-    const velaObjetivo = velas.find((v) => v.hora === horaObjetivo);
+    restantes.push(senal);
+  }
+  reporte.pendientes = restantes;
+}
 
-    if (!velaObjetivo) {
-      if (ahora > senal.vence + HORAS_ESPERA_SIN_DATOS * 60 * 60 * 1000) {
-        senal.estado = 'cerrada';
-        senal.resultado = 'sinDatos';
-        senal.evaluadoEn = new Date(ahora).toISOString();
-        sumar(reporte, senal, 'sinDatos');
-        actualizarUltima(reporte, senal);
-      } else {
-        restantes.push(senal);
+function evaluarBase(reporte, velasPorPar, ahora) {
+  const vistos = new Set();
+  const ocurrencias = [...(reporte.ultimas || []), ...(reporte.pendientes || [])];
+  for (const senal of ocurrencias) {
+    if (!senal || !senal.id || vistos.has(senal.id)) continue;
+    vistos.add(senal.id);
+
+    let base = senal.base;
+    if (!base) {
+      const niveles = nivelesBase(senal);
+      if (!niveles) continue;
+      base = {
+        estado: 'pendiente',
+        resultado: null,
+        stop: niveles.stop,
+        objetivo: niveles.objetivo,
+        nivelSalida: null,
+        precioSalida: null,
+        velaSalida: null,
+        evaluadoEn: null
+      };
+      for (const copia of ocurrencias) {
+        if (copia && copia.id === senal.id) copia.base = base;
+      }
+    }
+    if (base.estado !== 'pendiente') {
+      for (const copia of ocurrencias) {
+        if (copia && copia.id === senal.id) copia.base = base;
       }
       continue;
     }
 
-    const cierre = velaObjetivo.cierre;
-    let resultado;
-    if (cierre === senal.precioEntrada) resultado = 'empate';
-    else if ((senal.accion === 'comprar' && cierre > senal.precioEntrada)
-      || (senal.accion === 'vender' && cierre < senal.precioEntrada)) resultado = 'acierto';
-    else resultado = 'fallo';
-
-    senal.estado = 'cerrada';
-    senal.resultado = resultado;
-    senal.precioCierre = cierre;
-    senal.evaluadoEn = new Date(ahora).toISOString();
-    sumar(reporte, senal, resultado);
-    actualizarUltima(reporte, senal);
+    const velaHora = Number(senal.velaHora);
+    const tope = velaHora + VELA_MS + TOPE_MS;
+    const toque = primerToque(
+      velasPorPar.get(senal.simbolo) || [],
+      velaHora,
+      'comprar',
+      Number(base.stop),
+      Number(base.objetivo),
+      velaHora + TOPE_MS
+    );
+    let resultado = null;
+    if (toque) {
+      resultado = toque.nivel === 'objetivo' ? 'acierto' : 'fallo';
+      base.nivelSalida = toque.nivel;
+      base.precioSalida = toque.nivel === 'objetivo' ? Number(base.objetivo) : Number(base.stop);
+      base.velaSalida = toque.vela.hora;
+    } else if (ahora >= tope) {
+      resultado = 'sinCierre';
+      base.nivelSalida = 'sinCierre';
+    }
+    if (resultado) {
+      base.estado = 'cerrada';
+      base.resultado = resultado;
+      base.evaluadoEn = new Date(ahora).toISOString();
+      sumarBase(reporte, resultado);
+      for (const copia of ocurrencias) {
+        if (copia && copia.id === senal.id) copia.base = base;
+      }
+    }
   }
-  reporte.pendientes = restantes;
 }
 
 function evaluarAbiertas(reporte, velasPorPar) {
@@ -438,26 +631,18 @@ function evaluarAbiertas(reporte, velasPorPar) {
     const stop = Number(prediccion.stop);
     const objetivo = Number(prediccion.objetivo);
     if (!Number.isFinite(stop) || !Number.isFinite(objetivo)) continue;
-    const velas = velasPorPar.get(simbolo) || [];
-    for (const vela of velas) {
-      if (!(vela.hora > prediccion.velaHora)) continue;
-      const alto = Number(vela.alto);
-      const bajo = Number(vela.bajo);
-      let tocada = false;
-      if (prediccion.accion === 'comprar') {
-        if (bajo <= stop) tocada = true;
-        else if (alto >= objetivo) tocada = true;
-      } else {
-        if (alto >= stop) tocada = true;
-        else if (bajo <= objetivo) tocada = true;
-      }
-      if (tocada) {
-        // Si una misma vela toca Stop y Objetivo, se cierra como Stop
-        // (criterio conservador).
-        delete reporte.abiertas[simbolo];
-        break;
-      }
-    }
+    const toque = primerToque(
+      velasPorPar.get(simbolo) || [],
+      Number(prediccion.velaHora),
+      prediccion.accion,
+      stop,
+      objetivo
+    );
+    if (!toque) continue;
+    // El mapa de abiertas controla el reenvío en Telegram: no tiene tope de
+    // tiempo, igual que antes de este cambio. Si una misma vela toca Stop y
+    // Objetivo, se cierra como Stop (criterio conservador).
+    delete reporte.abiertas[simbolo];
   }
 }
 
@@ -479,6 +664,12 @@ function agregarSenales(reporte, lecturas, enCurso = new Set()) {
     if (!Number.isFinite(lectura.velaHora)) continue;
     if (reporte.pendientes.some((p) => p.simbolo === lectura.simbolo && p.accion === lectura.accion)) continue;
 
+    const baseNiveles = nivelesBase({
+      precioEntrada: lectura.precio,
+      stop: lectura.stop,
+      objetivo: lectura.objetivo
+    });
+    const tramo = tramoDeFuerza(lectura.fuerza);
     const senal = {
       id: lectura.simbolo + '|' + lectura.accion + '|' + lectura.velaHora,
       simbolo: lectura.simbolo,
@@ -492,11 +683,24 @@ function agregarSenales(reporte, lecturas, enCurso = new Set()) {
       stop: lectura.stop,
       objetivo: lectura.objetivo,
       velaHora: lectura.velaHora,
-      vence: lectura.velaHora + VELA_MS + HORIZONTE_MS,
+      tramo: tramo ? tramo.id : null,
+      tope: lectura.velaHora + VELA_MS + TOPE_MS,
       estado: 'pendiente',
       resultado: null,
-      precioCierre: null,
-      evaluadoEn: null
+      nivelSalida: null,
+      precioSalida: null,
+      velaSalida: null,
+      evaluadoEn: null,
+      base: baseNiveles ? {
+        estado: 'pendiente',
+        resultado: null,
+        stop: baseNiveles.stop,
+        objetivo: baseNiveles.objetivo,
+        nivelSalida: null,
+        precioSalida: null,
+        velaSalida: null,
+        evaluadoEn: null
+      } : null
     };
 
     if (reporte.pendientes.some((p) => p.id === senal.id)) continue;
@@ -509,37 +713,82 @@ function agregarSenales(reporte, lecturas, enCurso = new Set()) {
   }
 }
 
+function enriquecerContador(contadorCrudo) {
+  const c = Object.assign(contador(), contadorCrudo || {});
+  const aciertos = Number(c.aciertos) || 0;
+  const fallos = Number(c.fallos) || 0;
+  const muestra = aciertos + fallos;
+  return Object.assign({}, c, {
+    cerradas: muestra,
+    muestra,
+    tasa: muestra > 0 ? Number((aciertos / muestra * 100).toFixed(1)) : null,
+    intervalo: intervaloWilson(aciertos, muestra)
+  });
+}
+
 function enriquecer(mapa) {
   const salida = {};
   for (const [clave, c] of Object.entries(mapa || {})) {
-    const cerradas = c.aciertos + c.fallos + c.empates;
-    salida[clave] = Object.assign({}, c, {
-      cerradas,
-      tasa: cerradas > 0 ? Number((c.aciertos / cerradas * 100).toFixed(1)) : null
-    });
+    salida[clave] = enriquecerContador(c);
   }
   return salida;
 }
 
+function enriquecerLineaBase(lineaBase) {
+  const b = Object.assign({ nombre: 'Siempre compra' }, contadorBase(), lineaBase || {});
+  const aciertos = Number(b.aciertos) || 0;
+  const fallos = Number(b.fallos) || 0;
+  const muestra = aciertos + fallos;
+  return Object.assign({}, b, {
+    nombre: 'Siempre compra',
+    muestra,
+    tasa: muestra > 0 ? Number((aciertos / muestra * 100).toFixed(1)) : null,
+    intervalo: intervaloWilson(aciertos, muestra)
+  });
+}
+
+function construirTramos(reporte) {
+  return TRAMOS_FUERZA.map((tramo) => {
+    const c = reporte.porTramo && reporte.porTramo[tramo.id]
+      ? reporte.porTramo[tramo.id]
+      : contador();
+    const enriquecido = enriquecerContador(c);
+    return Object.assign({
+      id: tramo.id,
+      etiqueta: tramo.etiqueta,
+      desde: tramo.desde,
+      hasta: tramo.hasta
+    }, enriquecido, {
+      suficiente: enriquecido.muestra >= MIN_MUESTRA_TRAMO
+    });
+  });
+}
+
 function calcularResumen(reporte) {
   const t = reporte.totales;
-  const cerradas = t.aciertos + t.fallos + t.empates;
-  const pendientes = reporte.pendientes.length;
+  const muestra = (Number(t.aciertos) || 0) + (Number(t.fallos) || 0);
   return {
     senales: t.senales,
     aciertos: t.aciertos,
     fallos: t.fallos,
-    empates: t.empates,
-    sinDatos: t.sinDatos,
-    cerradas,
-    pendientes,
-    tasa: cerradas > 0 ? Number((t.aciertos / cerradas * 100).toFixed(1)) : null
+    sinCierre: Number(t.sinCierre) || 0,
+    empates: Number(t.empates) || 0,
+    sinDatos: Number(t.sinDatos) || 0,
+    cerradas: muestra,
+    pendientes: reporte.pendientes.length,
+    muestra,
+    tasa: muestra > 0 ? Number((Number(t.aciertos) / muestra * 100).toFixed(1)) : null,
+    intervalo: intervaloWilson(Number(t.aciertos) || 0, muestra)
   };
 }
 
 function actualizarReporte(previo, scan, ahora = Date.now()) {
   const reporte = normalizarReporte(previo, ahora);
   const velasPorPar = scan.velasPorPar || new Map();
+  // La línea base se evalúa antes de cerrar las señales del sistema para que
+  // una señal que cierra ahora conserve el estado de su base (actualizarUltima
+  // copia la señal pendiente sobre la última).
+  evaluarBase(reporte, velasPorPar, ahora);
   evaluarPendientes(reporte, velasPorPar, ahora);
   evaluarAbiertas(reporte, velasPorPar);
   const enCurso = new Set(Object.keys(reporte.abiertas || {}));
@@ -547,9 +796,11 @@ function actualizarReporte(previo, scan, ahora = Date.now()) {
   registrarAbiertas(reporte, scan.lecturas || [], enCurso, ahora);
   reporte.enCurso = Array.from(enCurso).sort();
   reporte.actualizado = new Date(ahora).toISOString();
-  reporte.resumen = calcularResumen(reporte);
   reporte.porPar = enriquecer(reporte.porPar);
   reporte.porConfianza = enriquecer(reporte.porConfianza);
+  reporte.tramos = construirTramos(reporte);
+  reporte.lineaBase = enriquecerLineaBase(reporte.lineaBase);
+  reporte.resumen = calcularResumen(reporte);
   return reporte;
 }
 
@@ -676,7 +927,11 @@ if (esPrincipal) {
 
 export {
   CONFIANZA_MINIMA,
-  HORIZONTE_MIN,
+  CRITERIO,
+  VERSION_REPORTE,
+  TOPE_HORAS,
+  MIN_MUESTRA_TRAMO,
+  TRAMOS_FUERZA,
   PARAMETROS,
   MARCO,
   actualizarReporte,
@@ -684,5 +939,6 @@ export {
   escanearPares,
   ordenarLecturas,
   reporteInicial,
-  calcularResumen
+  calcularResumen,
+  intervaloWilson
 };

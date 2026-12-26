@@ -2360,44 +2360,94 @@ await prueba('el master aprueba y rechaza solicitudes de plan', () => {
   igual(C.solicitudPendiente(ana.id), null, 'sin solicitudes pendientes');
 });
 
-await prueba('el reporte de aciertos pinta resumen, pares y últimas señales', () => {
+await prueba('el reporte de aciertos por TP/stop pinta muestra, intervalo, línea base y tramos', () => {
   const e = I.estadoInicial();
   e.aciertos = {
     cargando: false,
     error: '',
     datos: {
       ok: true,
-      horizonteMin: 60,
-      actualizado: '2026-12-23T15:00:00.000Z',
-      desde: '2026-12-22T15:00:00.000Z',
-      resumen: { senales: 3, aciertos: 2, fallos: 1, empates: 0, pendientes: 1, cerradas: 3, sinDatos: 0, tasa: 66.7 },
+      version: 2,
+      criterio: 'tp-sl',
+      topeHoras: 48,
+      muestraMinimaTramo: 10,
+      actualizado: '2026-12-26T15:00:00.000Z',
+      desde: '2026-12-26T10:00:00.000Z',
+      resumen: {
+        senales: 6,
+        aciertos: 2,
+        fallos: 1,
+        sinCierre: 1,
+        empates: 0,
+        sinDatos: 0,
+        pendientes: 2,
+        cerradas: 3,
+        muestra: 3,
+        tasa: 66.7,
+        intervalo: { confianza: 95, minimo: 20.8, maximo: 93.9 }
+      },
+      lineaBase: {
+        nombre: 'Siempre compra',
+        aciertos: 1,
+        fallos: 2,
+        sinCierre: 0,
+        muestra: 3,
+        tasa: 33.3,
+        intervalo: { confianza: 95, minimo: 6.1, maximo: 79.2 }
+      },
+      tramos: [
+        { id: '66-70', etiqueta: '66–70', muestra: 2, aciertos: 1, fallos: 1, tasa: 50, intervalo: { confianza: 95, minimo: 9.5, maximo: 90.5 }, suficiente: false },
+        { id: '71-80', etiqueta: '71–80', muestra: 1, aciertos: 1, fallos: 0, tasa: 100, intervalo: { confianza: 95, minimo: 20.8, maximo: 100 }, suficiente: false },
+        { id: '81-100', etiqueta: '81–100', muestra: 0, aciertos: 0, fallos: 0, tasa: null, intervalo: null, suficiente: false }
+      ],
       porPar: {
-        'SOL/USDT': { senales: 2, aciertos: 2, fallos: 0, empates: 0, sinDatos: 0, cerradas: 2, tasa: 100 },
-        'ETH/USDT': { senales: 1, aciertos: 0, fallos: 1, empates: 0, sinDatos: 0, cerradas: 1, tasa: 0 }
+        'SOL/USDT': { senales: 2, aciertos: 1, fallos: 1, muestra: 2, tasa: 50 },
+        'ETH/USDT': { senales: 1, aciertos: 0, fallos: 0, muestra: 0, tasa: null }
       },
-      porConfianza: {
-        alta: { senales: 1, aciertos: 1, fallos: 0, empates: 0, sinDatos: 0, cerradas: 1, tasa: 100 },
-        media: { senales: 2, aciertos: 1, fallos: 1, empates: 0, sinDatos: 0, cerradas: 2, tasa: 50 }
-      },
-      pendientes: [{ simbolo: 'SOL/USDT', accion: 'comprar', estado: 'pendiente' }],
+      pendientes: [{ simbolo: 'ETH/USDT', accion: 'comprar', estado: 'pendiente' }],
       ultimas: [
-        { simbolo: 'SOL/USDT', accion: 'comprar', confianza: 'alta', fuerza: 72, velaHora: 1766500000000, estado: 'cerrada', resultado: 'acierto' },
-        { simbolo: 'ETH/USDT', accion: 'vender', confianza: 'media', fuerza: 58, velaHora: 1766490000000, estado: 'pendiente', resultado: null }
+        { simbolo: 'SOL/USDT', accion: 'comprar', confianza: 'alta', fuerza: 72, velaHora: 1766500000000, estado: 'cerrada', resultado: 'acierto', nivelSalida: 'objetivo' },
+        { simbolo: 'ETH/USDT', accion: 'vender', confianza: 'alta', fuerza: 80, velaHora: 1766490000000, estado: 'pendiente', resultado: null }
       ]
     }
   };
   const v = I.Vistas.aciertos(e);
   afirmar(v.includes('Reporte de aciertos'), 'título');
-  afirmar(v.includes('66,7 %'), 'tasa global');
+  afirmar(v.includes('66,7 %') && v.includes('n=3'), 'tasa con tamaño de muestra');
+  afirmar(v.includes('Aciertos') && v.includes('Fallos') && v.includes('Muestra') && v.includes('En curso'), 'KPIs');
+  afirmar(v.includes('IC 95 % (Wilson)') && v.includes('20,8 %–93,9 %'), 'intervalo global');
+  afirmar(v.includes('Línea base') && v.includes('Siempre compra') && v.includes('33,3 %'), 'línea base');
+  afirmar(v.includes('Calibración por tramos de fuerza') && v.includes('66–70') && v.includes('81–100'), 'tramos de fuerza');
+  afirmar(v.includes('al menos 10 cierres') && v.includes('—'), 'tramos sin muestra suficiente');
   afirmar(v.includes('SOL/USDT') && v.includes('ETH/USDT'), 'pares');
-  afirmar(v.includes('Acertó') && v.includes('Pendiente'), 'resultados');
-  afirmar(v.includes('Por confianza') && v.includes('Alta'), 'desglose por confianza');
-  afirmar(v.includes('Nivel') && v.includes('72/100') && v.includes('58/100'),
+  afirmar(v.includes('Acertó · objetivo') && v.includes('En curso'), 'resultados por objetivo/stop');
+  afirmar(v.includes('Nivel') && v.includes('72/100') && v.includes('80/100'),
     'cada última señal muestra su nivel numérico de confianza');
   afirmar(v.includes('data-accion="refrescar-aciertos"'), 'botón de actualizar');
+  afirmar(v.includes('tope 48 h'), 'tope del reporte');
+  afirmar(!v.includes('Por confianza'), 'ya no se muestra el desglose antiguo por confianza');
   afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
   const vacio = I.Vistas.aciertos(I.estadoInicial());
   afirmar(vacio.includes('se está preparando') || vacio.includes('Cargando'), 'estado inicial');
+});
+
+await prueba('un reporte de la versión anterior se marca como en actualización', () => {
+  const e = I.estadoInicial();
+  e.aciertos = {
+    cargando: false,
+    error: '',
+    datos: {
+      ok: true,
+      version: 1,
+      horizonteMin: 60,
+      actualizado: '2026-12-25T15:00:00.000Z',
+      resumen: { senales: 15, aciertos: 4, fallos: 9, empates: 1, tasa: 28.6 }
+    }
+  };
+  const v = I.Vistas.aciertos(e);
+  afirmar(v.includes('Actualizando el reporte al criterio de TP/stop'), 'aviso de transición');
+  afirmar(v.includes('las predicciones abiertas de Telegram se conservan'), 'conserva abiertas');
+  afirmar(!v.includes('28,6 %'), 'no muestra las cifras viejas como si fueran nuevas');
 });
 
 /* ------------------------------------------------------------ resumen */
