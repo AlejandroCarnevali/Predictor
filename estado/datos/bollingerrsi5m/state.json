@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "bot": "bollinger-rsi-5m",
+  "symbol": "LTCUSDT",
+  "last_candle_open_time": 1798296300000,
+  "last_entry_ms": 1798289230830,
+  "position": null,
+  "pending_order": null,
+  "day": "2026-12-26",
+  "day_start_equity": "1000.0178840200000000000",
+  "order_times_ms": [
+    1798251918663,
+    1798289230830
+  ],
+  "halt_reason": null
+}

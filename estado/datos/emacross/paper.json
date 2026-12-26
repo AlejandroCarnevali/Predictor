@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "balances": {
+    "USDT": "920.1078400000000000",
+    "LTC": "1.89210600000"
+  },
+  "positions": {
+    "LTCUSDT": {
+      "quantity": "1.89210600000",
+      "average_price": "42.22393459985857029151643725"
+    }
+  },
+  "open_orders": {},
+  "next_order_id": 6,
+  "realized_pnl_quote": "0",
+  "fees_paid_quote": "0.0798921600000000000",
+  "day": "2026-12-23",
+  "day_start_equity": "1000",
+  "trades": 4,
+  "last_filled": {
+    "orderId": 5,
+    "symbol": "LTCUSDT",
+    "clientOrderId": "pa-emacross-1798278300000",
+    "side": "BUY",
+    "price": "41.87000000",
+    "quantity": "0.47700000",
+    "fee": "0.0199719900000000000",
+    "at_ms": 1798280170742
+  },
+  "filled_orders": {
+    "1": {
+      "orderId": 1,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-emacross-1798112700000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.30000000",
+      "origQty": "0.47200000",
+      "executedQty": "0.47200000",
+      "cummulativeQuoteQty": "19.9656000000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798115950448,
+      "updateTime": 1798115950448
+    },
+    "2": {
+      "orderId": 2,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-emacross-1798128000000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.25000000",
+      "origQty": "0.47300000",
+      "executedQty": "0.47300000",
+      "cummulativeQuoteQty": "19.9842500000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798132583895,
+      "updateTime": 1798132583895
+    },
+    "4": {
+      "orderId": 4,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-emacross-1798237800000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.31000000",
+      "origQty": "0.47200000",
+      "executedQty": "0.47200000",
+      "cummulativeQuoteQty": "19.9703200000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798239481426,
+      "updateTime": 1798239481426
+    },
+    "5": {
+      "orderId": 5,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-emacross-1798278300000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "41.87000000",
+      "origQty": "0.47700000",
+      "executedQty": "0.47700000",
+      "cummulativeQuoteQty": "19.9719900000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798280170742,
+      "updateTime": 1798280170742
+    }
+  }
+}

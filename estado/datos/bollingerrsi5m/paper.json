@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "balances": {
+    "USDT": "960.0133600000000000",
+    "LTC": "0.94705200000"
+  },
+  "positions": {
+    "LTCUSDT": {
+      "quantity": "0.94705200000",
+      "average_price": "42.22222222222222222222222222"
+    }
+  },
+  "open_orders": {},
+  "next_order_id": 7,
+  "realized_pnl_quote": "0",
+  "fees_paid_quote": "0.0399866400000000000",
+  "day": "2026-12-23",
+  "day_start_equity": "1000",
+  "trades": 2,
+  "last_filled": {
+    "orderId": 5,
+    "symbol": "LTCUSDT",
+    "clientOrderId": "pa-bollinge-1798251600000",
+    "side": "BUY",
+    "price": "42.17000000",
+    "quantity": "0.47400000",
+    "fee": "0.0199885800000000000",
+    "at_ms": 1798252302142
+  },
+  "filled_orders": {
+    "4": {
+      "orderId": 4,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-bollinge-1798242600000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.19000000",
+      "origQty": "0.47400000",
+      "executedQty": "0.47400000",
+      "cummulativeQuoteQty": "19.9980600000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798243083548,
+      "updateTime": 1798243083548
+    },
+    "5": {
+      "orderId": 5,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-bollinge-1798251600000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.17000000",
+      "origQty": "0.47400000",
+      "executedQty": "0.47400000",
+      "cummulativeQuoteQty": "19.9885800000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798252302142,
+      "updateTime": 1798252302142
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "balances": {
+    "USDT": "940.0703900000000000",
+    "LTC": "1.41458400000"
+  },
+  "positions": {
+    "LTCUSDT": {
+      "quantity": "1.41458400000",
+      "average_price": "42.36553644039519745734435000"
+    }
+  },
+  "open_orders": {},
+  "next_order_id": 6,
+  "realized_pnl_quote": "0",
+  "fees_paid_quote": "0.0599296100000000000",
+  "day": "2026-12-23",
+  "day_start_equity": "1000",
+  "trades": 3,
+  "last_filled": {
+    "orderId": 3,
+    "symbol": "LTCUSDT",
+    "clientOrderId": "pa-bollinge-1798144200000",
+    "side": "BUY",
+    "price": "42.20000000",
+    "quantity": "0.47300000",
+    "fee": "0.0199606000000000000",
+    "at_ms": 1798145979693
+  },
+  "filled_orders": {
+    "1": {
+      "orderId": 1,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-bollinge-1798111800000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.43000000",
+      "origQty": "0.47100000",
+      "executedQty": "0.47100000",
+      "cummulativeQuoteQty": "19.9845300000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798113819064,
+      "updateTime": 1798113819064
+    },
+    "2": {
+      "orderId": 2,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-bollinge-1798114500000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.34000000",
+      "origQty": "0.47200000",
+      "executedQty": "0.47200000",
+      "cummulativeQuoteQty": "19.9844800000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798117156052,
+      "updateTime": 1798117156052
+    },
+    "3": {
+      "orderId": 3,
+      "symbol": "LTCUSDT",
+      "clientOrderId": "pa-bollinge-1798144200000",
+      "side": "BUY",
+      "type": "LIMIT",
+      "status": "FILLED",
+      "price": "42.20000000",
+      "origQty": "0.47300000",
+      "executedQty": "0.47300000",
+      "cummulativeQuoteQty": "19.9606000000000000",
+      "timeInForce": "GTC",
+      "transactTime": 1798145979693,
+      "updateTime": 1798145979693
+    }
+  }
+}

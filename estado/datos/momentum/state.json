@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "bot": "momentum",
+  "symbol": "LTCUSDT",
+  "last_candle_open_time": 1798295400000,
+  "last_entry_ms": 1798294341353,
+  "position": null,
+  "pending_order": null,
+  "day": "2026-12-26",
+  "day_start_equity": "999.9433032000000000000",
+  "order_times_ms": [
+    1798273933929,
+    1798282926404,
+    1798291939928,
+    1798294341353
+  ],
+  "halt_reason": null
+}

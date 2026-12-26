@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "bot": "bollinger-rsi-rebound",
+  "symbol": "LTCUSDT",
+  "last_candle_open_time": 1798295400000,
+  "last_entry_ms": 1798236406160,
+  "position": null,
+  "pending_order": null,
+  "day": "2026-12-26",
+  "day_start_equity": "1000.1452435000000000000",
+  "order_times_ms": [],
+  "halt_reason": null
+}
