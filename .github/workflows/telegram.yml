@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   radar:
+    if: github.repository == 'AlejandroCarnevali/Predictor'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
