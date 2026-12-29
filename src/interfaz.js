@@ -995,24 +995,32 @@ const Vistas = {
         return id || '—';
       };
       const ultimas = Array.isArray(d.ultimas) ? d.ultimas.slice().reverse().slice(0, 12) : [];
+      const aNumero = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
       const filas = ultimas.map((u) => {
-        const rsi = Number(u.rsi);
+        const rsi = aNumero(u.rsi);
+        const entrada = aNumero(u.precioEntrada !== undefined ? u.precioEntrada : u.precio);
+        const salida = aNumero(u.precioSalida);
+        const ganancia = aNumero(u.gananciaPct);
         return '<tr>' +
           '<td>' + (Number.isFinite(u.velaHora) ? P.Formato.horaCorta(u.velaHora) : '—') + '</td>' +
           '<td>' + escapar(nombreVariante(u.variante)) + '</td>' +
           '<td>' + escapar(u.simbolo || '—') + '</td>' +
           '<td class="num">' + (Number.isFinite(rsi) ? P.Formato.numero(rsi, 1) : '—') + '</td>' +
+          '<td class="num">' + (Number.isFinite(entrada) ? P.Formato.precio(entrada) : '—') + '</td>' +
+          '<td class="num">' + (Number.isFinite(salida) ? P.Formato.precio(salida) : '—') + '</td>' +
+          '<td class="num">' + (Number.isFinite(ganancia) ? P.Formato.porcentaje(ganancia) : '—') + '</td>' +
           '<td>' + resultado(u) + '</td>' +
           '<td>' + duracion(u.tiempoMs) + '</td>' +
           '</tr>';
       }).join('');
-      const notaNueva = '<p class="nota">Señales reales del radar con <b>RSI(12)</b>: entrada cuando RSI &lt; 25, salida cuando RSI &gt; 40 o al nivel de la variante. <b>TP 1,2 % sin SL</b> en 17 pares positivos; <b>SL 3 % sin TP</b> en 13 pares positivos. Los tiempos se calculan con las señales ya cerradas del radar y se actualizan en cada corrida. No se mezclan las variantes. No es asesoría financiera.</p>';
+      const notaNueva = '<p class="nota">Señales reales del radar con <b>RSI(12)</b>: entrada cuando RSI &lt; 25, salida cuando RSI &gt; 40 o al nivel de la variante. <b>TP 1,2 % sin SL</b> en 17 pares positivos; <b>SL 3 % sin TP</b> en 13 pares positivos. La ganancia/pérdida es bruta, sin comisiones ni slippage. Los tiempos se calculan con las señales ya cerradas del radar y se actualizan en cada corrida. No se mezclan las variantes. No es asesoría financiera.</p>';
       const cuerpo = bloques +
         (filas
           ? '<h3 class="aciertos-subtitulo">Últimas señales RSI</h3>' +
             '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' +
             '<th>Emitida</th><th>Variante</th><th>Par</th><th class="num">RSI</th>' +
-            '<th>Resultado</th><th>Tiempo</th>' +
+            '<th class="num">Entrada</th><th class="num">Salida</th>' +
+            '<th class="num">Ganancia/Pérdida</th><th>Resultado</th><th>Tiempo</th>' +
             '</tr></thead><tbody>' + filas + '</tbody></table></div>'
           : '<p class="nota">Aún no hay señales RSI registradas.</p>') +
         (d.historicoBotsito

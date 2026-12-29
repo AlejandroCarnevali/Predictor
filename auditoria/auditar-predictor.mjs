@@ -2477,9 +2477,9 @@ await prueba('el reporte RSI 25/40 muestra variantes separadas, tiempo real y ú
         }
       },
       ultimas: [
-        { variante: 'rsi_tp12', simbolo: 'BTC/USDT', rsi: 22.4, velaHora: 1767000000000, estado: 'cerrada', resultado: 'objetivo', tiempoMs: 1800000 },
-        { variante: 'rsi_sl3', simbolo: 'ETH/USDT', rsi: 24.1, velaHora: 1767000000000, estado: 'cerrada', resultado: 'stop', tiempoMs: 3600000 },
-        { variante: 'rsi_tp12', simbolo: 'SOL/USDT', rsi: 23.2, velaHora: 1767000000000, estado: 'pendiente', resultado: null, tiempoMs: null }
+        { variante: 'rsi_tp12', simbolo: 'BTC/USDT', rsi: 22.4, velaHora: 1767000000000, estado: 'cerrada', resultado: 'objetivo', precioEntrada: 100, precioSalida: 101.2, gananciaPct: 1.2, tiempoMs: 1800000 },
+        { variante: 'rsi_sl3', simbolo: 'ETH/USDT', rsi: 24.1, velaHora: 1767000000000, estado: 'cerrada', resultado: 'stop', precioEntrada: 100, precioSalida: 97, gananciaPct: -3, tiempoMs: 3600000 },
+        { variante: 'rsi_tp12', simbolo: 'SOL/USDT', rsi: 23.2, velaHora: 1767000000000, estado: 'pendiente', resultado: null, precioEntrada: 100, precioSalida: null, gananciaPct: null, tiempoMs: null }
       ],
       historicoBotsito: { version: 2, criterio: 'tp-sl' }
     }
@@ -2492,6 +2492,8 @@ await prueba('el reporte RSI 25/40 muestra variantes separadas, tiempo real y ú
   afirmar(v.includes('20 min') && v.includes('30 min') && v.includes('1,0 h'), 'tiempos formateados');
   afirmar(v.includes('Objetivos') && v.includes('Stops') && v.includes('Cierre RSI'), 'contadores');
   afirmar(v.includes('Objetivo') && v.includes('Stop') && v.includes('En curso'), 'resultados');
+  afirmar(v.includes('Entrada') && v.includes('Salida') && v.includes('Ganancia/Pérdida'), 'columnas de operación');
+  afirmar(v.includes('100,00') && v.includes('101,20') && v.includes('+1,20 %') && v.includes('-3,00 %'), 'precios y ganancia/pérdida');
   afirmar(v.includes('El reporte anterior de Botsito se conserva aparte'), 'histórico separado');
   afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
 });

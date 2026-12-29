@@ -337,6 +337,15 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
   igual(r.variantes.rsi_sl3.stops, 1, 'cierre por stop');
   igual(r.variantes.rsi_tp12.tiempoPromedioObjetivoMs, 0, 'tiempo al objetivo');
   igual(r.variantes.rsi_tp12.tiempoPromedioCierreMs, 0, 'tiempo de cierre');
+  const tpCerrada = r.ultimas.find((u) => u.simbolo === 'AAA/USDT' && u.variante === 'rsi_tp12');
+  igual(tpCerrada.precioEntrada, 100, 'precio de entrada TP');
+  igual(tpCerrada.precioSalida, 101.2, 'precio de salida TP');
+  afirmar(Math.abs(tpCerrada.gananciaPct - 1.2) < 1e-9, 'ganancia TP');
+  igual(tpCerrada.tiempoMs, 0, 'duración TP');
+  const slCerrada = r.ultimas.find((u) => u.simbolo === 'BBB/USDT' && u.variante === 'rsi_sl3');
+  igual(slCerrada.precioEntrada, 100, 'precio de entrada SL');
+  igual(slCerrada.precioSalida, 97, 'precio de salida SL');
+  afirmar(Math.abs(slCerrada.gananciaPct + 3) < 1e-9, 'pérdida SL');
 
   const rsi = nueva('CCC/USDT', 'rsi_tp12', { objetivo: 101.2 });
   r = actualizarReporteEstrategias(r, scan([rsi]), T0 + VELA);
@@ -344,6 +353,10 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
   rsis.set('CCC/USDT', [45]);
   r = actualizarReporteEstrategias(r, scan([]), T0 + VELA + HORA);
   igual(r.variantes.rsi_tp12.cierresRsi, 1, 'cierre por RSI');
+  const rsiCerrada = r.ultimas.find((u) => u.simbolo === 'CCC/USDT');
+  igual(rsiCerrada.precioEntrada, 100, 'precio de entrada RSI');
+  igual(rsiCerrada.precioSalida, 100.2, 'precio de salida RSI');
+  afirmar(Math.abs(rsiCerrada.gananciaPct - 0.2) < 1e-9, 'ganancia RSI');
 });
 
 await prueba('el mensaje RSI muestra tiempo promedio y ya no usa Botsito', () => {

@@ -974,7 +974,9 @@ function agregarSenalesEstrategias(reporte, lecturas) {
     const senal = Object.assign({}, lectura, {
       estado: 'pendiente',
       resultado: null,
+      precioEntrada: Number(lectura.precio),
       precioSalida: null,
+      gananciaPct: null,
       velaSalida: null,
       tiempoMs: null,
       cerradaEn: null
@@ -1008,9 +1010,14 @@ function cerrarEstrategia(reporte, posicion, resultado, precioSalida, vela, ahor
     v.nObjetivoMs += 1;
     v.sumaObjetivoMs += tiempoMs;
   }
+  const entrada = Number(posicion.precioEntrada !== undefined ? posicion.precioEntrada : posicion.precio);
+  const salida = precioSalida === null || precioSalida === undefined ? NaN : Number(precioSalida);
   posicion.estado = 'cerrada';
   posicion.resultado = resultado;
   posicion.precioSalida = precioSalida;
+  posicion.gananciaPct = resultado !== 'sinCierre' && Number.isFinite(entrada) && entrada > 0 && Number.isFinite(salida)
+    ? (salida / entrada - 1) * 100
+    : null;
   posicion.velaSalida = vela ? vela.hora : null;
   posicion.tiempoMs = tiempoMs;
   posicion.cerradaEn = new Date(ahora).toISOString();
