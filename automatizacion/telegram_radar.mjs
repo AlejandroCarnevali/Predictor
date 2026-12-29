@@ -1,7 +1,7 @@
-// Radar automático de Predictor: escanea los 20 pares del panel con Botsito,
-// ordena las señales por confianza, las envía a Telegram y guarda un reporte
-// de aciertos para el dashboard. Se ejecuta desde GitHub Actions (cada 15
-// minutos o a mano).
+// Radar automático de Predictor: escanea los 20 pares del panel con Botsito
+// (legado) y, desde la versión 3, envía las dos reglas RSI 25/40 en sus pares
+// positivos de diciembre. Guarda un reporte separado por variante para el
+// dashboard. Se ejecuta desde GitHub Actions (cada 15 minutos o a mano).
 //
 // Variables de entorno:
 //   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID  secretos de GitHub; nunca en el repo.
@@ -44,6 +44,29 @@ const TRAMOS_FUERZA = Object.freeze([
   { id: '71-80', etiqueta: '71–80', desde: 71, hasta: 80 },
   { id: '81-100', etiqueta: '81–100', desde: 81, hasta: 100 }
 ]);
+
+// Versión 3: dos variantes de la regla RSI(12) 25/40 en los pares que fueron
+// positivos en el backtest de diciembre (5–26 dic 2026), cruzados con Panel.PARES.
+const VERSION_REPORTE_ESTRATEGIAS = 3;
+const CRITERIO_ESTRATEGIAS = 'rsi25-40';
+const ENTRADA_RSI_ESTRATEGIAS = 25;
+const SALIDA_RSI_ESTRATEGIAS = 40;
+const ESTRATEGIAS_RSI = Object.freeze([
+  {
+    id: 'rsi_tp12', nombre: 'TP 1,2 % sin SL', etiqueta: 'RSI 25/40 · TP 1,2 %',
+    tpPct: 0.012, slPct: null,
+    pares: ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'ADAUSDT',
+      'AVAXUSDT', 'DOGEUSDT', 'DOTUSDT', 'LINKUSDT', 'SHIBUSDT', 'LTCUSDT',
+      'BCHUSDT', 'ICPUSDT', 'UNIUSDT', 'XLMUSDT', 'ATOMUSDT']
+  },
+  {
+    id: 'rsi_sl3', nombre: 'SL 3 % sin TP', etiqueta: 'RSI 25/40 · SL 3 %',
+    tpPct: null, slPct: 0.03,
+    pares: ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'AVAXUSDT',
+      'DOGEUSDT', 'LINKUSDT', 'SHIBUSDT', 'LTCUSDT', 'UNIUSDT', 'XLMUSDT', 'ATOMUSDT']
+  }
+]);
+const PARES_ESTRATEGIAS = Array.from(new Set(ESTRATEGIAS_RSI.flatMap((e) => e.pares)));
 
 // Valores por defecto que usa el panel de Predictor Cripto.
 const PARAMETROS = {
@@ -867,35 +890,305 @@ async function enviarTelegram(texto, destino = CHAT_ID, opciones = {}) {
   }
 }
 
+function formatoDuracionMs(ms) {
+  if (ms === null || ms === undefined) return '—';
+  const n = Number(ms);
+  if (!Number.isFinite(n) || n < 0) return '—';
+  if (n < 60 * 1000) return '0 min';
+  if (n < 60 * 60 * 1000) return Math.max(1, Math.round(n / (60 * 1000))) + ' min';
+  return (n / (60 * 60 * 1000)).toFixed(1).replace('.', ',') + ' h';
+}
+
+function contadorEstrategia() {
+  return {
+    senales: 0, objetivos: 0, stops: 0, cierresRsi: 0, sinCierre: 0,
+    nCierreMs: 0, sumaCierreMs: 0, nObjetivoMs: 0, sumaObjetivoMs: 0
+  };
+}
+
+function reporteInicialEstrategias(ahora = Date.now(), historicoBotsito = null) {
+  const variantes = {};
+  for (const e of ESTRATEGIAS_RSI) {
+    variantes[e.id] = Object.assign(contadorEstrategia(), {
+      nombre: e.nombre,
+      etiqueta: e.etiqueta,
+      pares: e.pares.length
+    });
+  }
+  return {
+    ok: true,
+    version: VERSION_REPORTE_ESTRATEGIAS,
+    criterio: CRITERIO_ESTRATEGIAS,
+    topeHoras: TOPE_HORAS,
+    actualizado: new Date(ahora).toISOString(),
+    desde: new Date(ahora).toISOString(),
+    variantes,
+    abiertas: {},
+    ultimas: [],
+    historicoBotsito: historicoBotsito || null
+  };
+}
+
+function normalizarReporteEstrategias(previo, ahora) {
+  if (!previo || previo.version !== VERSION_REPORTE_ESTRATEGIAS || previo.criterio !== CRITERIO_ESTRATEGIAS) {
+    return reporteInicialEstrategias(ahora, previo || null);
+  }
+  const r = previo;
+  r.ok = true;
+  r.variantes = r.variantes && typeof r.variantes === 'object' ? r.variantes : {};
+  for (const e of ESTRATEGIAS_RSI) {
+    r.variantes[e.id] = Object.assign(contadorEstrategia(),
+      r.variantes[e.id] || {}, {
+        nombre: e.nombre,
+        etiqueta: e.etiqueta,
+        pares: e.pares.length
+      });
+  }
+  r.abiertas = r.abiertas && typeof r.abiertas === 'object' ? r.abiertas : {};
+  r.ultimas = Array.isArray(r.ultimas) ? r.ultimas : [];
+  if (!('historicoBotsito' in r)) r.historicoBotsito = null;
+  if (!r.desde) r.desde = new Date(ahora).toISOString();
+  return r;
+}
+
+function enriquecerEstrategias(reporte) {
+  for (const e of ESTRATEGIAS_RSI) {
+    const v = reporte.variantes[e.id];
+    v.abiertas = Object.keys(reporte.abiertas || {})
+      .filter((k) => k.startsWith(e.id + '|')).length;
+    v.cerradas = (Number(v.objetivos) || 0) + (Number(v.stops) || 0) + (Number(v.cierresRsi) || 0);
+    v.tiempoPromedioCierreMs = v.nCierreMs > 0 ? v.sumaCierreMs / v.nCierreMs : null;
+    v.tiempoPromedioObjetivoMs = v.nObjetivoMs > 0 ? v.sumaObjetivoMs / v.nObjetivoMs : null;
+  }
+}
+
+function agregarSenalesEstrategias(reporte, lecturas) {
+  let nuevas = 0;
+  for (const lectura of lecturas || []) {
+    if (!lectura || lectura.accion !== 'comprar') continue;
+    const variante = reporte.variantes[lectura.variante];
+    if (!variante) continue;
+    const clave = lectura.variante + '|' + lectura.simbolo;
+    if (reporte.abiertas[clave]) continue;
+    if (reporte.ultimas.some((u) => u.id === lectura.id)) continue;
+    const senal = Object.assign({}, lectura, {
+      estado: 'pendiente',
+      resultado: null,
+      precioSalida: null,
+      velaSalida: null,
+      tiempoMs: null,
+      cerradaEn: null
+    });
+    reporte.abiertas[clave] = senal;
+    reporte.ultimas.push(senal);
+    variante.senales += 1;
+    nuevas += 1;
+  }
+  if (reporte.ultimas.length > MAX_ULTIMAS) {
+    reporte.ultimas.splice(0, reporte.ultimas.length - MAX_ULTIMAS);
+  }
+  return nuevas;
+}
+
+function cerrarEstrategia(reporte, posicion, resultado, precioSalida, vela, ahora) {
+  const v = reporte.variantes[posicion.variante];
+  if (!v) return;
+  const tiempoMs = resultado !== 'sinCierre' && vela
+    ? Math.max(0, Number(vela.hora) - Number(posicion.velaEntrada || (posicion.velaHora + VELA_MS)))
+    : null;
+  if (resultado === 'objetivo') v.objetivos += 1;
+  else if (resultado === 'stop') v.stops += 1;
+  else if (resultado === 'cierreRsi') v.cierresRsi += 1;
+  else if (resultado === 'sinCierre') v.sinCierre += 1;
+  if (resultado !== 'sinCierre' && tiempoMs !== null) {
+    v.nCierreMs += 1;
+    v.sumaCierreMs += tiempoMs;
+  }
+  if (resultado === 'objetivo' && tiempoMs !== null) {
+    v.nObjetivoMs += 1;
+    v.sumaObjetivoMs += tiempoMs;
+  }
+  posicion.estado = 'cerrada';
+  posicion.resultado = resultado;
+  posicion.precioSalida = precioSalida;
+  posicion.velaSalida = vela ? vela.hora : null;
+  posicion.tiempoMs = tiempoMs;
+  posicion.cerradaEn = new Date(ahora).toISOString();
+  delete reporte.abiertas[posicion.variante + '|' + posicion.simbolo];
+}
+
+function evaluarAbiertasEstrategias(reporte, scan, ahora) {
+  for (const posicion of Object.values(reporte.abiertas || {})) {
+    if (!posicion || posicion.estado !== 'pendiente') continue;
+    const velas = (scan.velasPorPar && scan.velasPorPar.get(posicion.simbolo)) || [];
+    const rsiSerie = (scan.rsiPorPar && scan.rsiPorPar.get(posicion.simbolo)) || [];
+    let cerrada = false;
+    for (let i = 0; i < velas.length; i += 1) {
+      const vela = velas[i];
+      if (Number(vela.hora) <= Number(posicion.velaHora)) continue;
+      let resultado = null;
+      let precio = null;
+      if (posicion.stop !== null && posicion.stop !== undefined
+        && Number.isFinite(Number(posicion.stop)) && Number(vela.bajo) <= Number(posicion.stop)) {
+        resultado = 'stop'; precio = Number(posicion.stop);
+      } else if (posicion.objetivo !== null && posicion.objetivo !== undefined
+        && Number.isFinite(Number(posicion.objetivo)) && Number(vela.alto) >= Number(posicion.objetivo)) {
+        resultado = 'objetivo'; precio = Number(posicion.objetivo);
+      } else if (Number.isFinite(Number(rsiSerie[i])) && Number(rsiSerie[i]) > SALIDA_RSI_ESTRATEGIAS) {
+        resultado = 'cierreRsi'; precio = Number(vela.cierre);
+      }
+      if (resultado) {
+        cerrarEstrategia(reporte, posicion, resultado, precio, vela, ahora);
+        cerrada = true;
+        break;
+      }
+    }
+    if (!cerrada) {
+      const tope = Number(posicion.velaHora) + VELA_MS + TOPE_MS;
+      if (ahora >= tope) cerrarEstrategia(reporte, posicion, 'sinCierre', null, null, ahora);
+    }
+  }
+}
+
+function actualizarReporteEstrategias(previo, scan, ahora = Date.now()) {
+  const reporte = normalizarReporteEstrategias(previo, ahora);
+  evaluarAbiertasEstrategias(reporte, scan, ahora);
+  reporte.nuevasSenales = agregarSenalesEstrategias(reporte, scan.lecturas || []);
+  enriquecerEstrategias(reporte);
+  reporte.actualizado = new Date(ahora).toISOString();
+  return reporte;
+}
+
+function construirMensajeEstrategias(lecturas, reporte, P, ahora) {
+  const lineas = [];
+  lineas.push('📈 <b>Predicciones RSI(12) 25/40 · Predictor</b>');
+  lineas.push('Dos variantes solo en los pares positivos del backtest de diciembre · 15m');
+  lineas.push('Actualizado: ' + formatoFechaVenezuela(ahora) + ' (hora de Venezuela)');
+  lineas.push('');
+  const abiertas = Object.values(reporte.abiertas || {})
+    .sort((a, b) => String(a.variante).localeCompare(String(b.variante))
+      || String(a.simbolo).localeCompare(String(b.simbolo)));
+  for (const e of ESTRATEGIAS_RSI) {
+    const v = reporte.variantes[e.id] || {};
+    const items = abiertas.filter((s) => s.variante === e.id);
+    lineas.push('<b>' + escaparHtml(e.nombre) + '</b> · ' + e.pares.length + ' pares · ' +
+      items.length + ' abiertas');
+    lineas.push('Tiempo prom. cierre: ' + formatoDuracionMs(v.tiempoPromedioCierreMs) +
+      ' · al objetivo: ' + formatoDuracionMs(v.tiempoPromedioObjetivoMs));
+    if (!items.length) {
+      lineas.push('Sin señales abiertas.');
+    } else {
+      const filas = items.map((s) => {
+        const rsi = Number(s.rsi);
+        const precio = P.Formato.precio(s.precio);
+        const nivel = s.objetivo !== null && s.objetivo !== undefined
+          ? 'Objetivo ' + P.Formato.precio(s.objetivo)
+          : 'Stop ' + P.Formato.precio(s.stop);
+        return String(s.simbolo).padEnd(10, ' ') + ' RSI ' +
+          (Number.isFinite(rsi) ? rsi.toFixed(1) : '—') + ' · Ent ' + precio + ' · ' + nivel;
+      });
+      lineas.push('<pre>' + escaparHtml(filas.join('\n')) + '</pre>');
+    }
+    lineas.push('');
+  }
+  lineas.push('Entrada: RSI(12) &lt; 25 al cierre. Salida: RSI(12) &gt; 40 o el nivel de la variante.');
+  lineas.push('El tiempo promedio se calcula con las señales reales ya cerradas del radar; «—» indica que aún no hay cierres.');
+  lineas.push('No es asesoría financiera ni promesa de rendimiento. El radar no ejecuta órdenes.');
+  return lineas.join('\n');
+}
+
+async function escanearEstrategias(ahora = Date.now()) {
+  const P = await cargarPanel();
+  if (!P) throw new Error('no se pudo cargar el motor de Predictor Cripto');
+  const pares = P.PARES.filter((p) => PARES_ESTRATEGIAS.includes(String(p).replace('/', '')));
+  const velasPorPar = new Map();
+  const rsiPorPar = new Map();
+  const errores = [];
+  const lecturas = [];
+  await mapaLimite(pares, 4, async (simbolo) => {
+    try {
+      const base = await P.Datos.pedirVelas(simbolo, MARCO, 220);
+      const velas = cortarVelaEnCurso(base.velas || []);
+      if (velas.length < 60) throw new Error('sin velas suficientes de ' + MARCO);
+      const ultima = velas[velas.length - 1];
+      if (!Number.isFinite(ultima.hora) || ahora - ultima.hora > 2 * 60 * 60 * 1000) {
+        throw new Error('datos atrasados: la última vela no es reciente');
+      }
+      const serie = P.Ind.rsi(velas.map((v) => v.cierre), 12);
+      const rsiValor = serie[serie.length - 1];
+      velasPorPar.set(simbolo, velas);
+      rsiPorPar.set(simbolo, serie);
+      if (!Number.isFinite(rsiValor) || !(rsiValor < ENTRADA_RSI_ESTRATEGIAS)) return;
+      const baseSinBarra = String(simbolo).replace('/', '');
+      const precio = Number(ultima.cierre);
+      for (const e of ESTRATEGIAS_RSI) {
+        if (!e.pares.includes(baseSinBarra)) continue;
+        const stop = e.slPct ? precio * (1 - e.slPct) : null;
+        const objetivo = e.tpPct ? precio * (1 + e.tpPct) : null;
+        lecturas.push({
+          id: e.id + '|' + simbolo + '|' + ultima.hora,
+          variante: e.id,
+          simbolo,
+          accion: 'comprar',
+          etiqueta: 'Comprar',
+          rsi: Number(rsiValor),
+          precio,
+          entrada: [precio, precio],
+          stop,
+          objetivo,
+          velaHora: Number(ultima.hora),
+          velaEntrada: Number(ultima.hora) + VELA_MS,
+          tope: Number(ultima.hora) + VELA_MS + TOPE_MS
+        });
+      }
+    } catch (error) {
+      errores.push({ simbolo, error: limpiar(error && error.message ? error.message : error, 160) });
+    }
+  });
+  return {
+    lecturas: lecturas.sort((a, b) => String(a.variante).localeCompare(String(b.variante))
+      || String(a.simbolo).localeCompare(String(b.simbolo))),
+    velasPorPar,
+    rsiPorPar,
+    errores,
+    totalPares: pares.length,
+    ahora
+  };
+}
+
 async function principal() {
   const ahora = Date.now();
   const P = await cargarPanel();
   if (!P) throw new Error('no se pudo cargar el motor de Predictor Cripto');
 
-  const scan = await escanearPares(ahora);
-  if (!scan.lecturas.length) {
-    throw new Error('no hubo datos para calcular las señales de los 20 pares');
+  const scan = await escanearEstrategias(ahora);
+  if (!scan.velasPorPar.size) {
+    throw new Error('no hubo datos para calcular las señales RSI de los pares positivos');
   }
 
   const reportePrevio = await cargarReporte();
-  const reporte = actualizarReporte(reportePrevio, scan, ahora);
+  const reporte = actualizarReporteEstrategias(reportePrevio, scan, ahora);
   await guardarReporte(reporte);
 
-  const mensaje = construirMensaje(scan.lecturas, {
-    totalPares: scan.totalPares,
-    errores: scan.errores,
-    enCurso: reporte.enCurso
-  }, P, ahora);
-  const resumen = reporte.resumen;
+  const mensaje = construirMensajeEstrategias(scan.lecturas, reporte, P, ahora);
+  const resumen = Object.fromEntries(ESTRATEGIAS_RSI.map((e) => {
+    const v = reporte.variantes[e.id] || {};
+    return [e.id, {
+      senales: v.senales, abiertas: v.abiertas, objetivos: v.objetivos,
+      stops: v.stops, cierresRsi: v.cierresRsi, sinCierre: v.sinCierre,
+      tiempoPromedioCierreMs: v.tiempoPromedioCierreMs,
+      tiempoPromedioObjetivoMs: v.tiempoPromedioObjetivoMs
+    }];
+  }));
 
   if (!ESTADO_DIR) {
-    console.error('Aviso: RADAR_ESTADO_DIR no está definido; no se guardó el reporte de aciertos.');
+    console.error('Aviso: RADAR_ESTADO_DIR no está definido; no se guardó el reporte.');
   }
-  console.log('Reporte de aciertos: ' + JSON.stringify(resumen));
+  console.log('Reporte RSI 25/40: ' + JSON.stringify(resumen));
+  console.log('Señales nuevas: ' + reporte.nuevasSenales);
 
-  const hayPredicciones = (scan.lecturas || []).some(esPrediccion);
-  if (!hayPredicciones) {
-    console.log('Sin predicciones con confianza mayor a 65/100; no se envía mensaje de Telegram.');
+  if (!reporte.nuevasSenales) {
+    console.log('Sin señales nuevas RSI 25/40; no se envía mensaje de Telegram.');
     if (DRY) console.log(mensaje);
     return;
   }
@@ -929,16 +1222,24 @@ export {
   CONFIANZA_MINIMA,
   CRITERIO,
   VERSION_REPORTE,
+  VERSION_REPORTE_ESTRATEGIAS,
+  CRITERIO_ESTRATEGIAS,
+  ESTRATEGIAS_RSI,
+  PARES_ESTRATEGIAS,
   TOPE_HORAS,
   MIN_MUESTRA_TRAMO,
   TRAMOS_FUERZA,
   PARAMETROS,
   MARCO,
   actualizarReporte,
+  actualizarReporteEstrategias,
   construirMensaje,
+  construirMensajeEstrategias,
   escanearPares,
+  escanearEstrategias,
   ordenarLecturas,
   reporteInicial,
+  reporteInicialEstrategias,
   calcularResumen,
   intervaloWilson
 };

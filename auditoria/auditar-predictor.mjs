@@ -2452,6 +2452,50 @@ await prueba('un reporte de la versión anterior se marca como en actualización
   afirmar(!v.includes('28,6 %'), 'no muestra las cifras viejas como si fueran nuevas');
 });
 
+await prueba('el reporte RSI 25/40 muestra variantes separadas, tiempo real y últimas señales', () => {
+  const e = I.estadoInicial();
+  e.aciertos = {
+    cargando: false,
+    error: '',
+    datos: {
+      ok: true,
+      version: 3,
+      criterio: 'rsi25-40',
+      topeHoras: 48,
+      actualizado: '2026-12-29T12:00:00.000Z',
+      desde: '2026-12-29T10:00:00.000Z',
+      variantes: {
+        rsi_tp12: {
+          nombre: 'TP 1,2 % sin SL', pares: 17, senales: 2, abiertas: 1,
+          objetivos: 1, stops: 0, cierresRsi: 1, sinCierre: 0,
+          tiempoPromedioCierreMs: 1200000, tiempoPromedioObjetivoMs: 1800000
+        },
+        rsi_sl3: {
+          nombre: 'SL 3 % sin TP', pares: 13, senales: 1, abiertas: 0,
+          objetivos: 0, stops: 1, cierresRsi: 0, sinCierre: 0,
+          tiempoPromedioCierreMs: 3600000, tiempoPromedioObjetivoMs: null
+        }
+      },
+      ultimas: [
+        { variante: 'rsi_tp12', simbolo: 'BTC/USDT', rsi: 22.4, velaHora: 1767000000000, estado: 'cerrada', resultado: 'objetivo', tiempoMs: 1800000 },
+        { variante: 'rsi_sl3', simbolo: 'ETH/USDT', rsi: 24.1, velaHora: 1767000000000, estado: 'cerrada', resultado: 'stop', tiempoMs: 3600000 },
+        { variante: 'rsi_tp12', simbolo: 'SOL/USDT', rsi: 23.2, velaHora: 1767000000000, estado: 'pendiente', resultado: null, tiempoMs: null }
+      ],
+      historicoBotsito: { version: 2, criterio: 'tp-sl' }
+    }
+  };
+  const v = I.Vistas.aciertos(e);
+  afirmar(v.includes('Reporte de aciertos · RSI 25/40'), 'título RSI');
+  afirmar(v.includes('TP 1,2 % sin SL') && v.includes('17 pares positivos'), 'variante TP');
+  afirmar(v.includes('SL 3 % sin TP') && v.includes('13 pares positivos'), 'variante SL');
+  afirmar(v.includes('Tiempo promedio al cierre'), 'tiempo de cierre');
+  afirmar(v.includes('20 min') && v.includes('30 min') && v.includes('1,0 h'), 'tiempos formateados');
+  afirmar(v.includes('Objetivos') && v.includes('Stops') && v.includes('Cierre RSI'), 'contadores');
+  afirmar(v.includes('Objetivo') && v.includes('Stop') && v.includes('En curso'), 'resultados');
+  afirmar(v.includes('El reporte anterior de Botsito se conserva aparte'), 'histórico separado');
+  afirmar(!v.includes('undefined') && !v.includes('NaN'), 'sin huecos');
+});
+
 /* ------------------------------------------------------------ resumen */
 
 const ok = total - fallos;

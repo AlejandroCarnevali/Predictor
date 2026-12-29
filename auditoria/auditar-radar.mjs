@@ -3,10 +3,16 @@
 // objetivo/stop, el tope de 48 h, el reinicio, la línea base y los tramos.
 import {
   actualizarReporte,
+  actualizarReporteEstrategias,
+  construirMensajeEstrategias,
+  ESTRATEGIAS_RSI,
   intervaloWilson,
   reporteInicial,
+  reporteInicialEstrategias,
   CRITERIO,
+  CRITERIO_ESTRATEGIAS,
   VERSION_REPORTE,
+  VERSION_REPORTE_ESTRATEGIAS,
   TOPE_HORAS,
   TRAMOS_FUERZA,
   MIN_MUESTRA_TRAMO
@@ -299,6 +305,60 @@ await prueba('al cambiar el criterio se reinician las cifras pero se conservan l
     'la señal vieja no entra al nuevo reporte');
   afirmar(r.abiertas['ETH/USDT'], 'la nueva señal también queda abierta para Telegram');
   igual(r.desde, new Date(T0 + 2 * VELA).toISOString(), 'nuevo inicio del reporte');
+});
+
+await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con tiempos reales', () => {
+  const velas = new Map();
+  const rsis = new Map();
+  const scan = (lecturas) => ({ lecturas, velasPorPar: velas, rsiPorPar: rsis });
+  const nueva = (simbolo, variante, extra) => Object.assign({
+    id: variante + '|' + simbolo + '|' + T0,
+    variante, simbolo, accion: 'comprar', rsi: 22, precio: 100,
+    stop: null, objetivo: null, velaHora: T0, velaEntrada: T0 + VELA
+  }, extra || {});
+
+  let r = reporteInicialEstrategias(T0);
+  igual(r.version, VERSION_REPORTE_ESTRATEGIAS, 'versión RSI');
+  igual(r.criterio, CRITERIO_ESTRATEGIAS, 'criterio RSI');
+  igual(ESTRATEGIAS_RSI.length, 2, 'dos variantes');
+
+  const tp = nueva('AAA/USDT', 'rsi_tp12', { objetivo: 101.2 });
+  const sl = nueva('BBB/USDT', 'rsi_sl3', { stop: 97 });
+  r = actualizarReporteEstrategias(null, scan([tp]), T0 + VELA);
+  igual(r.variantes.rsi_tp12.abiertas, 1, 'TP abierta');
+  r = actualizarReporteEstrategias(r, scan([sl]), T0 + VELA);
+  igual(r.variantes.rsi_sl3.abiertas, 1, 'SL abierta');
+  velas.set('AAA/USDT', [vela(T0 + VELA, 102.5, 99.5, 101.7)]);
+  velas.set('BBB/USDT', [vela(T0 + VELA, 100.5, 96.5, 97)]);
+  rsis.set('AAA/USDT', [45]);
+  rsis.set('BBB/USDT', [20]);
+  r = actualizarReporteEstrategias(r, scan([]), T0 + VELA + HORA);
+  igual(r.variantes.rsi_tp12.objetivos, 1, 'cierre por objetivo');
+  igual(r.variantes.rsi_sl3.stops, 1, 'cierre por stop');
+  igual(r.variantes.rsi_tp12.tiempoPromedioObjetivoMs, 0, 'tiempo al objetivo');
+  igual(r.variantes.rsi_tp12.tiempoPromedioCierreMs, 0, 'tiempo de cierre');
+
+  const rsi = nueva('CCC/USDT', 'rsi_tp12', { objetivo: 101.2 });
+  r = actualizarReporteEstrategias(r, scan([rsi]), T0 + VELA);
+  velas.set('CCC/USDT', [vela(T0 + VELA, 100.5, 99.8, 100.2)]);
+  rsis.set('CCC/USDT', [45]);
+  r = actualizarReporteEstrategias(r, scan([]), T0 + VELA + HORA);
+  igual(r.variantes.rsi_tp12.cierresRsi, 1, 'cierre por RSI');
+});
+
+await prueba('el mensaje RSI muestra tiempo promedio y ya no usa Botsito', () => {
+  let r = reporteInicialEstrategias(T0);
+  const s = {
+    id: 'rsi_tp12|AAA/USDT|' + T0, variante: 'rsi_tp12', simbolo: 'AAA/USDT',
+    accion: 'comprar', rsi: 22, precio: 100, stop: null, objetivo: 101.2,
+    velaHora: T0, velaEntrada: T0 + VELA
+  };
+  r = actualizarReporteEstrategias(null, { lecturas: [s], velasPorPar: new Map(), rsiPorPar: new Map() }, T0 + VELA);
+  const m = construirMensajeEstrategias([], r, { Formato: { precio: (x) => Number(x).toFixed(2) } }, T0);
+  afirmar(m.includes('TP 1,2 % sin SL'), 'variante TP');
+  afirmar(m.includes('SL 3 % sin TP'), 'variante SL');
+  afirmar(m.includes('Tiempo prom. cierre'), 'tiempo promedio');
+  afirmar(!m.includes('Botsito'), 'sin Botsito');
 });
 
 console.log('\n' + '─'.repeat(52));

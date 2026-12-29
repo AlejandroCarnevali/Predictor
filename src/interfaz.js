@@ -954,6 +954,76 @@ const Vistas = {
           : escapar(a.error || 'El reporte se está preparando.')) + '</div></div>';
     }
 
+    if (d.version === 3 && d.criterio === 'rsi25-40') {
+      const variantes = d.variantes || {};
+      const duracion = (ms) => {
+        if (ms === null || ms === undefined) return '—';
+        const n = Number(ms);
+        if (!Number.isFinite(n) || n < 0) return '—';
+        if (n < 60 * 60 * 1000) return Math.max(0, Math.round(n / 60000)) + ' min';
+        return P.Formato.numero(n / (60 * 60 * 1000), 1) + ' h';
+      };
+      const nombres = ['rsi_tp12', 'rsi_sl3'];
+      const bloques = nombres.map((id) => {
+        const v = variantes[id] || {};
+        const kpi = (etiqueta, valor, clase) => '<div class="aciertos-kpi' + (clase ? ' ' + clase : '') + '">' +
+          '<span>' + etiqueta + '</span><b>' + valor + '</b></div>';
+        return '<h3 class="aciertos-subtitulo">' + escapar(v.nombre || id) +
+          ' · ' + mostrarNumero(v.pares) + ' pares positivos</h3>' +
+          '<div class="aciertos-kpis">' +
+          kpi('Señales', mostrarNumero(v.senales)) +
+          kpi('Abiertas', mostrarNumero(v.abiertas)) +
+          kpi('Objetivos', mostrarNumero(v.objetivos), 'ok') +
+          kpi('Stops', mostrarNumero(v.stops), 'mal') +
+          kpi('Cierre RSI', mostrarNumero(v.cierresRsi)) +
+          kpi('Sin cierre', mostrarNumero(v.sinCierre)) +
+          '</div>' +
+          '<p class="aciertos-meta">Tiempo promedio al cierre: <b>' + duracion(v.tiempoPromedioCierreMs) +
+          '</b> · al objetivo: <b>' + duracion(v.tiempoPromedioObjetivoMs) + '</b></p>';
+      }).join('');
+      const resultado = (u) => {
+        if (u.estado !== 'cerrada') return '<span class="chip oro">En curso</span>';
+        if (u.resultado === 'objetivo') return '<span class="chip alza">Objetivo</span>';
+        if (u.resultado === 'stop') return '<span class="chip baja">Stop</span>';
+        if (u.resultado === 'cierreRsi') return '<span class="chip">Cierre RSI</span>';
+        if (u.resultado === 'sinCierre') return '<span class="chip">Sin cierre</span>';
+        return '<span class="chip">Cerrada</span>';
+      };
+      const nombreVariante = (id) => {
+        if (id === 'rsi_tp12') return 'TP 1,2 % sin SL';
+        if (id === 'rsi_sl3') return 'SL 3 % sin TP';
+        return id || '—';
+      };
+      const ultimas = Array.isArray(d.ultimas) ? d.ultimas.slice().reverse().slice(0, 12) : [];
+      const filas = ultimas.map((u) => {
+        const rsi = Number(u.rsi);
+        return '<tr>' +
+          '<td>' + (Number.isFinite(u.velaHora) ? P.Formato.horaCorta(u.velaHora) : '—') + '</td>' +
+          '<td>' + escapar(nombreVariante(u.variante)) + '</td>' +
+          '<td>' + escapar(u.simbolo || '—') + '</td>' +
+          '<td class="num">' + (Number.isFinite(rsi) ? P.Formato.numero(rsi, 1) : '—') + '</td>' +
+          '<td>' + resultado(u) + '</td>' +
+          '<td>' + duracion(u.tiempoMs) + '</td>' +
+          '</tr>';
+      }).join('');
+      const notaNueva = '<p class="nota">Señales reales del radar con <b>RSI(12)</b>: entrada cuando RSI &lt; 25, salida cuando RSI &gt; 40 o al nivel de la variante. <b>TP 1,2 % sin SL</b> en 17 pares positivos; <b>SL 3 % sin TP</b> en 13 pares positivos. Los tiempos se calculan con las señales ya cerradas del radar y se actualizan en cada corrida. No se mezclan las variantes. No es asesoría financiera.</p>';
+      const cuerpo = bloques +
+        (filas
+          ? '<h3 class="aciertos-subtitulo">Últimas señales RSI</h3>' +
+            '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' +
+            '<th>Emitida</th><th>Variante</th><th>Par</th><th class="num">RSI</th>' +
+            '<th>Resultado</th><th>Tiempo</th>' +
+            '</tr></thead><tbody>' + filas + '</tbody></table></div>'
+          : '<p class="nota">Aún no hay señales RSI registradas.</p>') +
+        (d.historicoBotsito
+          ? '<p class="nota">El reporte anterior de Botsito se conserva aparte dentro del historial del radar; no se suma a estas cifras.</p>'
+          : '');
+      return '<div class="tarjeta">' + titulo(' · RSI 25/40') + notaNueva + cuerpo +
+        '<div class="aciertos-pie">' + boton(cargando ? ' disabled' : '') +
+        '<span class="nota">' + (d.actualizado ? 'Actualizado ' + fecha(d.actualizado) : 'Sin actualizar') +
+        ' · tope ' + mostrarNumero(d.topeHoras || 48) + ' h</span></div></div>';
+    }
+
     if (d.version !== 2 || d.criterio !== 'tp-sl') {
       return '<div class="tarjeta">' + titulo() + notaGeneral +
         '<div class="vacio"><strong>Actualizando el reporte al criterio de TP/stop</strong>' +
