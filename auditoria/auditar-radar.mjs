@@ -366,11 +366,20 @@ await prueba('el mensaje RSI muestra tiempo promedio y ya no usa Botsito', () =>
     accion: 'comprar', rsi: 22, precio: 100, stop: null, objetivo: 101.2,
     velaHora: T0, velaEntrada: T0 + VELA
   };
-  r = actualizarReporteEstrategias(null, { lecturas: [s], velasPorPar: new Map(), rsiPorPar: new Map() }, T0 + VELA);
+  const sl = {
+    id: 'rsi_sl3|BBB/USDT|' + T0, variante: 'rsi_sl3', simbolo: 'BBB/USDT',
+    accion: 'comprar', rsi: 22, precio: 100, stop: 97, objetivo: null,
+    velaHora: T0, velaEntrada: T0 + VELA
+  };
+  r = actualizarReporteEstrategias(null, { lecturas: [s, sl], velasPorPar: new Map(), rsiPorPar: new Map() }, T0 + VELA);
   const m = construirMensajeEstrategias([], r, { Formato: { precio: (x) => Number(x).toFixed(2) } }, T0);
-  afirmar(m.includes('TP 1,2 % sin SL'), 'variante TP');
-  afirmar(m.includes('SL 3 % sin TP'), 'variante SL');
+  afirmar(m.startsWith('Predictor\n\n'), 'título Predictor');
+  afirmar(m.includes('TP 1,2 % sin SL · 17 pares · 1 abiertas (LONG)'), 'variante TP LONG');
+  afirmar(m.includes('SL 3 % sin TP · 13 pares · 1 abiertas (LONG)'), 'variante SL LONG');
   afirmar(m.includes('Tiempo prom. cierre'), 'tiempo promedio');
+  afirmar(m.includes('🔵 Entrada 100.00') && m.includes('🟢 TP 101.20'), 'entrada azul y TP verde');
+  afirmar(m.includes('🔴 SL 97.00'), 'SL rojo');
+  afirmar(m.includes('🟢 TP 101.20') && m.includes('🔴 SL 97.00'), 'TP y SL en el bloque SL');
   afirmar(!m.includes('Botsito'), 'sin Botsito');
 });
 

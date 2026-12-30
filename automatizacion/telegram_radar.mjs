@@ -1068,9 +1068,7 @@ function actualizarReporteEstrategias(previo, scan, ahora = Date.now()) {
 
 function construirMensajeEstrategias(lecturas, reporte, P, ahora) {
   const lineas = [];
-  lineas.push('📈 <b>Predicciones RSI(12) 25/40 · Predictor</b>');
-  lineas.push('Dos variantes solo en los pares positivos del backtest de diciembre · 15m');
-  lineas.push('Actualizado: ' + formatoFechaVenezuela(ahora) + ' (hora de Venezuela)');
+  lineas.push('Predictor');
   lineas.push('');
   const abiertas = Object.values(reporte.abiertas || {})
     .sort((a, b) => String(a.variante).localeCompare(String(b.variante))
@@ -1078,27 +1076,31 @@ function construirMensajeEstrategias(lecturas, reporte, P, ahora) {
   for (const e of ESTRATEGIAS_RSI) {
     const v = reporte.variantes[e.id] || {};
     const items = abiertas.filter((s) => s.variante === e.id);
-    lineas.push('<b>' + escaparHtml(e.nombre) + '</b> · ' + e.pares.length + ' pares · ' +
-      items.length + ' abiertas');
-    lineas.push('Tiempo prom. cierre: ' + formatoDuracionMs(v.tiempoPromedioCierreMs) +
-      ' · al objetivo: ' + formatoDuracionMs(v.tiempoPromedioObjetivoMs));
+    lineas.push(e.nombre + ' · ' + e.pares.length + ' pares · ' +
+      items.length + ' abiertas (LONG)');
+    lineas.push('Tiempo prom. cierre: ' + formatoDuracionMs(v.tiempoPromedioCierreMs));
     if (!items.length) {
       lineas.push('Sin señales abiertas.');
     } else {
       const filas = items.map((s) => {
-        const rsi = Number(s.rsi);
-        const precio = P.Formato.precio(s.precio);
-        const nivel = s.objetivo !== null && s.objetivo !== undefined
-          ? 'Objetivo ' + P.Formato.precio(s.objetivo)
-          : 'Stop ' + P.Formato.precio(s.stop);
-        return String(s.simbolo).padEnd(10, ' ') + ' RSI ' +
-          (Number.isFinite(rsi) ? rsi.toFixed(1) : '—') + ' · Ent ' + precio + ' · ' + nivel;
+        const entrada = Number(s.precioEntrada !== undefined ? s.precioEntrada : s.precio);
+        const tpPct = e.tpPct !== null && e.tpPct !== undefined
+          ? e.tpPct
+          : (e.id === 'rsi_sl3' ? 0.012 : 0);
+        const tp = s.objetivo !== null && s.objetivo !== undefined
+          ? Number(s.objetivo)
+          : entrada * (1 + tpPct);
+        const sl = s.stop !== null && s.stop !== undefined
+          ? Number(s.stop)
+          : entrada * (1 - (e.slPct || 0));
+        const base = String(s.simbolo).padEnd(10, ' ') + ' · 🔵 Entrada ' + P.Formato.precio(entrada) +
+          ' · 🟢 TP ' + P.Formato.precio(tp);
+        return base + (e.id === 'rsi_sl3' ? ' - 🔴 SL ' + P.Formato.precio(sl) : '');
       });
       lineas.push('<pre>' + escaparHtml(filas.join('\n')) + '</pre>');
     }
     lineas.push('');
   }
-  lineas.push('Entrada: RSI(12) &lt; 25 al cierre. Salida: RSI(12) &gt; 40 o el nivel de la variante.');
   lineas.push('El tiempo promedio se calcula con las señales reales ya cerradas del radar; «—» indica que aún no hay cierres.');
   lineas.push('No es asesoría financiera ni promesa de rendimiento. El radar no ejecuta órdenes.');
   return lineas.join('\n');
@@ -1206,14 +1208,16 @@ async function principal() {
     return;
   }
 
-  const proteger = esChatGrupal(CHAT_ID);
+  // Las predicciones no deben poder copiarse ni reenviarse desde Telegram.
+  // protect_content se aplica también al chat privado y a la copia del dueño.
+  const proteger = true;
   await enviarTelegram(mensaje, CHAT_ID, { protegido: proteger });
   console.log('Mensaje enviado a Telegram · ' + mensaje.length + ' caracteres' +
     (proteger ? ' · contenido protegido' : ''));
 
   if (OWNER_CHAT_ID && OWNER_CHAT_ID !== CHAT_ID) {
-    await enviarTelegram(mensaje, OWNER_CHAT_ID, { protegido: false, silencioso: true });
-    console.log('Copia privada para el dueño enviada sin protección (para poder copiarla).');
+    await enviarTelegram(mensaje, OWNER_CHAT_ID, { protegido: true, silencioso: true });
+    console.log('Copia privada para el dueño enviada con protección.');
   }
 }
 
