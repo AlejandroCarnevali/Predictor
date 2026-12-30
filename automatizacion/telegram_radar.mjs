@@ -1079,7 +1079,15 @@ function evaluarAbiertasEstrategias(reporte, scan, ahora) {
 function repararUltimasEstrategias(reporte, scan, ahora) {
   const abiertas = new Set(Object.keys(reporte.abiertas || {}));
   for (const senal of reporte.ultimas || []) {
-    if (!senal || senal.estado !== 'pendiente') continue;
+    if (!senal) continue;
+    if (senal.estado === 'cerrada') {
+      if (!senal.horaCierre && senal.velaSalida !== null && senal.velaSalida !== undefined) {
+        senal.horaCierre = new Date(Number(senal.velaSalida) +
+          (senal.resultado === 'cierreRsi' ? VELA_MS : 0)).toISOString();
+      }
+      continue;
+    }
+    if (senal.estado !== 'pendiente') continue;
     const clave = senal.variante + '|' + senal.simbolo;
     if (abiertas.has(clave)) continue;
     const cierre = buscarCierreEstrategia(senal, scan, ahora);

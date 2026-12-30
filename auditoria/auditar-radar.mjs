@@ -362,6 +362,10 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
   igual(rsiCerrada.precioSalida, 100.2, 'precio de salida RSI');
   afirmar(Math.abs(rsiCerrada.gananciaPct - 0.2) < 1e-9, 'ganancia RSI');
   igual(rsiCerrada.horaCierre, new Date(T0 + 2 * VELA).toISOString(), 'hora de cierre RSI');
+  delete rsiCerrada.horaCierre;
+  r = actualizarReporteEstrategias(r, scan([]), T0 + 3 * VELA);
+  igual(r.ultimas.find((u) => u.simbolo === 'CCC/USDT').horaCierre,
+    new Date(T0 + 2 * VELA).toISOString(), 'backfill de hora de cierre');
 });
 
 await prueba('el mensaje RSI muestra tiempo promedio y ya no usa Botsito', () => {
