@@ -985,7 +985,11 @@ const Vistas = {
         if (u.estado !== 'cerrada') return '<span class="chip oro">En curso</span>';
         if (u.resultado === 'objetivo') return '<span class="chip alza">Objetivo</span>';
         if (u.resultado === 'stop') return '<span class="chip baja">Stop</span>';
-        if (u.resultado === 'cierreRsi') return '<span class="chip">Cierre RSI</span>';
+        if (u.resultado === 'cierreRsi') {
+          const salida = u.precioSalida === null || u.precioSalida === undefined ? NaN : Number(u.precioSalida);
+          return '<span class="chip">Cierre RSI' +
+            (Number.isFinite(salida) ? ' · ' + P.Formato.precio(salida) : '') + '</span>';
+        }
         if (u.resultado === 'sinCierre') return '<span class="chip">Sin cierre</span>';
         return '<span class="chip">Cerrada</span>';
       };
