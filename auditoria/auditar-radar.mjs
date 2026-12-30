@@ -328,6 +328,8 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
   igual(r.variantes.rsi_tp12.abiertas, 1, 'TP abierta');
   r = actualizarReporteEstrategias(r, scan([sl]), T0 + VELA);
   igual(r.variantes.rsi_sl3.abiertas, 1, 'SL abierta');
+  // Simula un ciclo guardado/recargado: abiertas y ultimas dejan de compartir objeto.
+  r = JSON.parse(JSON.stringify(r));
   velas.set('AAA/USDT', [vela(T0 + VELA, 102.5, 99.5, 101.7)]);
   velas.set('BBB/USDT', [vela(T0 + VELA, 100.5, 96.5, 97)]);
   rsis.set('AAA/USDT', [45]);
@@ -349,6 +351,7 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
 
   const rsi = nueva('CCC/USDT', 'rsi_tp12', { objetivo: 101.2 });
   r = actualizarReporteEstrategias(r, scan([rsi]), T0 + VELA);
+  r = JSON.parse(JSON.stringify(r));
   velas.set('CCC/USDT', [vela(T0 + VELA, 100.5, 99.8, 100.2)]);
   rsis.set('CCC/USDT', [45]);
   r = actualizarReporteEstrategias(r, scan([]), T0 + VELA + HORA);

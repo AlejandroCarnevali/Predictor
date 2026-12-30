@@ -992,12 +992,37 @@ function agregarSenalesEstrategias(reporte, lecturas) {
   return nuevas;
 }
 
-function cerrarEstrategia(reporte, posicion, resultado, precioSalida, vela, ahora) {
-  const v = reporte.variantes[posicion.variante];
-  if (!v) return;
+function aplicarCierreEstrategia(posicion, resultado, precioSalida, vela, ahora) {
   const tiempoMs = resultado !== 'sinCierre' && vela
     ? Math.max(0, Number(vela.hora) - Number(posicion.velaEntrada || (posicion.velaHora + VELA_MS)))
     : null;
+  const entrada = Number(posicion.precioEntrada !== undefined ? posicion.precioEntrada : posicion.precio);
+  const salida = precioSalida === null || precioSalida === undefined ? NaN : Number(precioSalida);
+  posicion.estado = 'cerrada';
+  posicion.resultado = resultado;
+  posicion.precioSalida = precioSalida;
+  posicion.gananciaPct = resultado !== 'sinCierre' && Number.isFinite(entrada) && entrada > 0 && Number.isFinite(salida)
+    ? (salida / entrada - 1) * 100
+    : null;
+  posicion.velaSalida = vela ? vela.hora : null;
+  posicion.tiempoMs = tiempoMs;
+  posicion.cerradaEn = new Date(ahora).toISOString();
+  return tiempoMs;
+}
+
+function sincronizarUltima(reporte, posicion) {
+  const copia = (reporte.ultimas || []).find((u) => u && u.id === posicion.id);
+  if (!copia || copia === posicion) return;
+  for (const campo of ['estado', 'resultado', 'precioEntrada', 'precioSalida', 'gananciaPct',
+    'velaSalida', 'tiempoMs', 'cerradaEn']) {
+    copia[campo] = posicion[campo];
+  }
+}
+
+function cerrarEstrategia(reporte, posicion, resultado, precioSalida, vela, ahora) {
+  const v = reporte.variantes[posicion.variante];
+  if (!v) return;
+  const tiempoMs = aplicarCierreEstrategia(posicion, resultado, precioSalida, vela, ahora);
   if (resultado === 'objetivo') v.objetivos += 1;
   else if (resultado === 'stop') v.stops += 1;
   else if (resultado === 'cierreRsi') v.cierresRsi += 1;
@@ -1010,56 +1035,57 @@ function cerrarEstrategia(reporte, posicion, resultado, precioSalida, vela, ahor
     v.nObjetivoMs += 1;
     v.sumaObjetivoMs += tiempoMs;
   }
-  const entrada = Number(posicion.precioEntrada !== undefined ? posicion.precioEntrada : posicion.precio);
-  const salida = precioSalida === null || precioSalida === undefined ? NaN : Number(precioSalida);
-  posicion.estado = 'cerrada';
-  posicion.resultado = resultado;
-  posicion.precioSalida = precioSalida;
-  posicion.gananciaPct = resultado !== 'sinCierre' && Number.isFinite(entrada) && entrada > 0 && Number.isFinite(salida)
-    ? (salida / entrada - 1) * 100
-    : null;
-  posicion.velaSalida = vela ? vela.hora : null;
-  posicion.tiempoMs = tiempoMs;
-  posicion.cerradaEn = new Date(ahora).toISOString();
+  sincronizarUltima(reporte, posicion);
   delete reporte.abiertas[posicion.variante + '|' + posicion.simbolo];
+}
+
+function buscarCierreEstrategia(posicion, scan, ahora) {
+  const velas = (scan.velasPorPar && scan.velasPorPar.get(posicion.simbolo)) || [];
+  const rsiSerie = (scan.rsiPorPar && scan.rsiPorPar.get(posicion.simbolo)) || [];
+  for (let i = 0; i < velas.length; i += 1) {
+    const vela = velas[i];
+    if (Number(vela.hora) <= Number(posicion.velaHora)) continue;
+    if (posicion.stop !== null && posicion.stop !== undefined
+      && Number.isFinite(Number(posicion.stop)) && Number(vela.bajo) <= Number(posicion.stop)) {
+      return { resultado: 'stop', precio: Number(posicion.stop), vela };
+    }
+    if (posicion.objetivo !== null && posicion.objetivo !== undefined
+      && Number.isFinite(Number(posicion.objetivo)) && Number(vela.alto) >= Number(posicion.objetivo)) {
+      return { resultado: 'objetivo', precio: Number(posicion.objetivo), vela };
+    }
+    if (Number.isFinite(Number(rsiSerie[i])) && Number(rsiSerie[i]) > SALIDA_RSI_ESTRATEGIAS) {
+      return { resultado: 'cierreRsi', precio: Number(vela.cierre), vela };
+    }
+  }
+  const tope = Number(posicion.velaHora) + VELA_MS + TOPE_MS;
+  if (ahora >= tope) return { resultado: 'sinCierre', precio: null, vela: null };
+  return null;
 }
 
 function evaluarAbiertasEstrategias(reporte, scan, ahora) {
   for (const posicion of Object.values(reporte.abiertas || {})) {
     if (!posicion || posicion.estado !== 'pendiente') continue;
-    const velas = (scan.velasPorPar && scan.velasPorPar.get(posicion.simbolo)) || [];
-    const rsiSerie = (scan.rsiPorPar && scan.rsiPorPar.get(posicion.simbolo)) || [];
-    let cerrada = false;
-    for (let i = 0; i < velas.length; i += 1) {
-      const vela = velas[i];
-      if (Number(vela.hora) <= Number(posicion.velaHora)) continue;
-      let resultado = null;
-      let precio = null;
-      if (posicion.stop !== null && posicion.stop !== undefined
-        && Number.isFinite(Number(posicion.stop)) && Number(vela.bajo) <= Number(posicion.stop)) {
-        resultado = 'stop'; precio = Number(posicion.stop);
-      } else if (posicion.objetivo !== null && posicion.objetivo !== undefined
-        && Number.isFinite(Number(posicion.objetivo)) && Number(vela.alto) >= Number(posicion.objetivo)) {
-        resultado = 'objetivo'; precio = Number(posicion.objetivo);
-      } else if (Number.isFinite(Number(rsiSerie[i])) && Number(rsiSerie[i]) > SALIDA_RSI_ESTRATEGIAS) {
-        resultado = 'cierreRsi'; precio = Number(vela.cierre);
-      }
-      if (resultado) {
-        cerrarEstrategia(reporte, posicion, resultado, precio, vela, ahora);
-        cerrada = true;
-        break;
-      }
-    }
-    if (!cerrada) {
-      const tope = Number(posicion.velaHora) + VELA_MS + TOPE_MS;
-      if (ahora >= tope) cerrarEstrategia(reporte, posicion, 'sinCierre', null, null, ahora);
-    }
+    const cierre = buscarCierreEstrategia(posicion, scan, ahora);
+    if (cierre) cerrarEstrategia(reporte, posicion, cierre.resultado, cierre.precio, cierre.vela, ahora);
+  }
+}
+
+function repararUltimasEstrategias(reporte, scan, ahora) {
+  const abiertas = new Set(Object.keys(reporte.abiertas || {}));
+  for (const senal of reporte.ultimas || []) {
+    if (!senal || senal.estado !== 'pendiente') continue;
+    const clave = senal.variante + '|' + senal.simbolo;
+    if (abiertas.has(clave)) continue;
+    const cierre = buscarCierreEstrategia(senal, scan, ahora);
+    if (!cierre) continue;
+    aplicarCierreEstrategia(senal, cierre.resultado, cierre.precio, cierre.vela, ahora);
   }
 }
 
 function actualizarReporteEstrategias(previo, scan, ahora = Date.now()) {
   const reporte = normalizarReporteEstrategias(previo, ahora);
   evaluarAbiertasEstrategias(reporte, scan, ahora);
+  repararUltimasEstrategias(reporte, scan, ahora);
   reporte.nuevasSenales = agregarSenalesEstrategias(reporte, scan.lecturas || []);
   enriquecerEstrategias(reporte);
   reporte.actualizado = new Date(ahora).toISOString();
