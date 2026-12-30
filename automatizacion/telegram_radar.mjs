@@ -977,6 +977,7 @@ function agregarSenalesEstrategias(reporte, lecturas) {
       precioEntrada: Number(lectura.precio),
       precioSalida: null,
       gananciaPct: null,
+      horaCierre: null,
       velaSalida: null,
       tiempoMs: null,
       cerradaEn: null
@@ -1004,6 +1005,11 @@ function aplicarCierreEstrategia(posicion, resultado, precioSalida, vela, ahora)
   posicion.gananciaPct = resultado !== 'sinCierre' && Number.isFinite(entrada) && entrada > 0 && Number.isFinite(salida)
     ? (salida / entrada - 1) * 100
     : null;
+  // En RSI la salida se conoce al cierre de la vela; en TP/SL la vela solo
+  // identifica el intervalo, no el minuto intrabar exacto.
+  posicion.horaCierre = resultado !== 'sinCierre' && vela
+    ? new Date(Number(vela.hora) + (resultado === 'cierreRsi' ? VELA_MS : 0)).toISOString()
+    : null;
   posicion.velaSalida = vela ? vela.hora : null;
   posicion.tiempoMs = tiempoMs;
   posicion.cerradaEn = new Date(ahora).toISOString();
@@ -1014,7 +1020,7 @@ function sincronizarUltima(reporte, posicion) {
   const copia = (reporte.ultimas || []).find((u) => u && u.id === posicion.id);
   if (!copia || copia === posicion) return;
   for (const campo of ['estado', 'resultado', 'precioEntrada', 'precioSalida', 'gananciaPct',
-    'velaSalida', 'tiempoMs', 'cerradaEn']) {
+    'horaCierre', 'velaSalida', 'tiempoMs', 'cerradaEn']) {
     copia[campo] = posicion[campo];
   }
 }

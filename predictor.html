@@ -1653,7 +1653,7 @@ table.tabla tr:hover td { background: color-mix(in srgb, var(--panel-2) 55%, tra
   </footer>
 </div>
 <script>
-/* Predictor Cripto — panel, generado por build.mjs el 2026-12-30T21:05:31.355Z */
+/* Predictor Cripto — panel, generado por build.mjs el 2026-12-30T21:32:12.049Z */
 
 /* ============================================================
    Predictor Cripto — núcleo de cálculo (sin DOM).
@@ -7190,8 +7190,16 @@ const Vistas = {
         const entrada = aNumero(u.precioEntrada !== undefined ? u.precioEntrada : u.precio);
         const salida = aNumero(u.precioSalida);
         const ganancia = aNumero(u.gananciaPct);
+        const horaCierre = aNumero(u.horaCierre);
+        const velaSalida = aNumero(u.velaSalida);
+        const cierreMs = Number.isFinite(horaCierre)
+          ? horaCierre
+          : (Number.isFinite(velaSalida)
+            ? velaSalida + (u.resultado === 'cierreRsi' ? 15 * 60 * 1000 : 0)
+            : NaN);
         return '<tr>' +
           '<td>' + (Number.isFinite(u.velaHora) ? P.Formato.horaCorta(u.velaHora) : '—') + '</td>' +
+          '<td>' + (Number.isFinite(cierreMs) ? P.Formato.fechaLarga(cierreMs) : '—') + '</td>' +
           '<td>' + escapar(nombreVariante(u.variante)) + '</td>' +
           '<td>' + escapar(u.simbolo || '—') + '</td>' +
           '<td class="num">' + (Number.isFinite(rsi) ? P.Formato.numero(rsi, 1) : '—') + '</td>' +
@@ -7202,12 +7210,12 @@ const Vistas = {
           '<td>' + duracion(u.tiempoMs) + '</td>' +
           '</tr>';
       }).join('');
-      const notaNueva = '<p class="nota">Señales reales del radar con <b>RSI(12)</b>: entrada cuando RSI &lt; 25, salida cuando RSI &gt; 40 o al nivel de la variante. <b>TP 1,2 % sin SL</b> en 17 pares positivos; <b>SL 3 % sin TP</b> en 13 pares positivos. La ganancia/pérdida es bruta, sin comisiones ni slippage. Los tiempos se calculan con las señales ya cerradas del radar y se actualizan en cada corrida. No se mezclan las variantes. No es asesoría financiera.</p>';
+      const notaNueva = '<p class="nota">Señales reales del radar con <b>RSI(12)</b>: entrada cuando RSI &lt; 25, salida cuando RSI &gt; 40 o al nivel de la variante. <b>TP 1,2 % sin SL</b> en 17 pares positivos; <b>SL 3 % sin TP</b> en 13 pares positivos. La ganancia/pérdida es bruta, sin comisiones ni slippage. La hora de cierre es la del cierre de la vela RSI; en TP/SL es la vela que tocó el nivel (el intrabar de 15m no permite el minuto exacto). Los tiempos se calculan con las señales ya cerradas del radar y se actualizan en cada corrida. No se mezclan las variantes. No es asesoría financiera.</p>';
       const cuerpo = bloques +
         (filas
           ? '<h3 class="aciertos-subtitulo">Últimas señales RSI</h3>' +
             '<div class="tabla-envoltura"><table class="tabla"><thead><tr>' +
-            '<th>Emitida</th><th>Variante</th><th>Par</th><th class="num">RSI</th>' +
+            '<th>Emitida</th><th>Cierre</th><th>Variante</th><th>Par</th><th class="num">RSI</th>' +
             '<th class="num">Entrada</th><th class="num">Salida</th>' +
             '<th class="num">Ganancia/Pérdida</th><th>Resultado</th><th>Tiempo</th>' +
             '</tr></thead><tbody>' + filas + '</tbody></table></div>'

@@ -2477,10 +2477,10 @@ await prueba('el reporte RSI 25/40 muestra variantes separadas, tiempo real y ú
         }
       },
       ultimas: [
-        { variante: 'rsi_tp12', simbolo: 'BTC/USDT', rsi: 22.4, velaHora: 1767000000000, estado: 'cerrada', resultado: 'objetivo', precioEntrada: 100, precioSalida: 101.2, gananciaPct: 1.2, tiempoMs: 1800000 },
-        { variante: 'rsi_sl3', simbolo: 'ETH/USDT', rsi: 24.1, velaHora: 1767000000000, estado: 'cerrada', resultado: 'stop', precioEntrada: 100, precioSalida: 97, gananciaPct: -3, tiempoMs: 3600000 },
-        { variante: 'rsi_tp12', simbolo: 'XRP/USDT', rsi: 23.8, velaHora: 1767000000000, estado: 'cerrada', resultado: 'cierreRsi', precioEntrada: 100, precioSalida: 100.8, gananciaPct: 0.8, tiempoMs: 900000 },
-        { variante: 'rsi_tp12', simbolo: 'SOL/USDT', rsi: 23.2, velaHora: 1767000000000, estado: 'pendiente', resultado: null, precioEntrada: 100, precioSalida: null, gananciaPct: null, tiempoMs: null }
+        { variante: 'rsi_tp12', simbolo: 'BTC/USDT', rsi: 22.4, velaHora: 1767000000000, estado: 'cerrada', resultado: 'objetivo', precioEntrada: 100, precioSalida: 101.2, gananciaPct: 1.2, tiempoMs: 1800000, horaCierre: '2026-12-30T20:00:00.000Z' },
+        { variante: 'rsi_sl3', simbolo: 'ETH/USDT', rsi: 24.1, velaHora: 1767000000000, estado: 'cerrada', resultado: 'stop', precioEntrada: 100, precioSalida: 97, gananciaPct: -3, tiempoMs: 3600000, horaCierre: '2026-12-30T21:00:00.000Z' },
+        { variante: 'rsi_tp12', simbolo: 'XRP/USDT', rsi: 23.8, velaHora: 1767000000000, estado: 'cerrada', resultado: 'cierreRsi', precioEntrada: 100, precioSalida: 100.8, gananciaPct: 0.8, tiempoMs: 900000, horaCierre: '2026-12-30T22:00:00.000Z' },
+        { variante: 'rsi_tp12', simbolo: 'SOL/USDT', rsi: 23.2, velaHora: 1767000000000, estado: 'pendiente', resultado: null, precioEntrada: 100, precioSalida: null, gananciaPct: null, tiempoMs: null, horaCierre: null }
       ],
       historicoBotsito: { version: 2, criterio: 'tp-sl' }
     }
@@ -2494,6 +2494,7 @@ await prueba('el reporte RSI 25/40 muestra variantes separadas, tiempo real y ú
   afirmar(v.includes('Objetivos') && v.includes('Stops') && v.includes('Cierre RSI'), 'contadores');
   afirmar(v.includes('Objetivo') && v.includes('Stop') && v.includes('En curso'), 'resultados');
   afirmar(v.includes('Cierre RSI · 100,80'), 'precio en cierre RSI');
+  afirmar(v.includes('<th>Cierre</th>'), 'columna de hora de cierre');
   afirmar(v.includes('Entrada') && v.includes('Salida') && v.includes('Ganancia/Pérdida'), 'columnas de operación');
   afirmar(v.includes('100,00') && v.includes('101,20') && v.includes('+1,20 %') && v.includes('-3,00 %'), 'precios y ganancia/pérdida');
   afirmar(v.includes('El reporte anterior de Botsito se conserva aparte'), 'histórico separado');

@@ -344,6 +344,7 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
   igual(tpCerrada.precioSalida, 101.2, 'precio de salida TP');
   afirmar(Math.abs(tpCerrada.gananciaPct - 1.2) < 1e-9, 'ganancia TP');
   igual(tpCerrada.tiempoMs, 0, 'duración TP');
+  igual(tpCerrada.horaCierre, new Date(T0 + VELA).toISOString(), 'hora de cierre TP');
   const slCerrada = r.ultimas.find((u) => u.simbolo === 'BBB/USDT' && u.variante === 'rsi_sl3');
   igual(slCerrada.precioEntrada, 100, 'precio de entrada SL');
   igual(slCerrada.precioSalida, 97, 'precio de salida SL');
@@ -360,6 +361,7 @@ await prueba('el reporte RSI 25/40 abre y cierra por objetivo, stop y RSI con ti
   igual(rsiCerrada.precioEntrada, 100, 'precio de entrada RSI');
   igual(rsiCerrada.precioSalida, 100.2, 'precio de salida RSI');
   afirmar(Math.abs(rsiCerrada.gananciaPct - 0.2) < 1e-9, 'ganancia RSI');
+  igual(rsiCerrada.horaCierre, new Date(T0 + 2 * VELA).toISOString(), 'hora de cierre RSI');
 });
 
 await prueba('el mensaje RSI muestra tiempo promedio y ya no usa Botsito', () => {
